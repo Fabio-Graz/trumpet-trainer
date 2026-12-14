@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Тренажер гамм",
+    "title": "Тренажер трубы",
     "settings": "Настройки",
     "language": "Язык",
     "notation": "Нотная запись",
@@ -12,23 +12,13 @@
     "help": "Помощь",
     "about": "О программе"
   },
-  "scales": {
-    "select_scale": "Выберите гамму",
-    "major_scales": "Мажорные гаммы",
-    "minor_scales": "Минорные гаммы",
-    "c_major": "До мажор",
-    "g_major": "Соль мажор",
-    "d_major": "Ре мажор",
-    "a_major": "Ля мажор",
-    "e_major": "Ми мажор",
-    "b_major": "Си мажор",
-    "f_sharp_major": "Соль-бемоль мажор",
-    "c_sharp_major": "Ре-бемоль мажор",
-    "a_minor": "Ля минор",
-    "e_minor": "Ми минор",
-    "b_minor": "Си минор",
-    "f_sharp_minor": "Соль-бемоль минор",
-    "c_sharp_minor": "Ре-бемоль минор"
+  "trumpet": {
+    "valve_1": "Клапан 1",
+    "valve_2": "Клапан 2",
+    "valve_3": "Клапан 3",
+    "open": "Открыто",
+    "fingering": "Аппликатура",
+    "alternate_fingering": "Альтернативная аппликатура"
   },
   "settings": {
     "title": "Настройки",
@@ -38,21 +28,19 @@
     "appearance": "Внешний вид"
   },
   "ui": {
-    "scale_selection": "Выбор гаммы",
-    "scale_label": "Гамма:",
     "exercise_control": "Управление упражнением",
     "new_exercise": "Новое упражнение",
     "stop": "Стоп",
     "history": "История",
     "length": "Длина:",
     "current_exercise": "Текущее упражнение",
-    "degree": "Степень:",
-    "degree_with_value": "Степень: {degree}",
+    "note": "Нота:",
+    "note_with_value": "Нота: {note}",
     "sequence": "Последовательность: --",
     "score": "Счет",
     "correct": "Правильно: 0/0 (0%)",
-    "piano_keyboard": "Клавиатура пианино",
-    "select_scale_hint": "Выберите гамму и начните новое упражнение!",
+    "valve_keyboard": "Управление клапанами",
+    "select_scale_hint": "Начните новое упражнение!",
     "file_menu": "Файл",
     "settings_menu": "Настройки",
     "settings_action": "Настройки...",
@@ -65,9 +53,8 @@
     "exercises_completed": "Упражнений завершено:",
     "start_exercise_first": "Сначала начните новое упражнение!",
     "exercise_completed": "Упражнение завершено! Нажмите 'Новое упражнение'",
-    "correct_answer": "Правильно! {note} это ступень {degree}",
-    "wrong_answer": "Неправильно! Ступень {degree} это {note}",
-    "scale_changed": "Гамма изменена на {scale}",
+    "correct_answer": "Правильно! Аппликатура {note} это {fingering}",
+    "wrong_answer": "Неправильно! Аппликатура {note} это {fingering}",
     "new_sequence_generated": "Упражнение завершено! Новая последовательность сгенерирована. Продолжайте..."
   }
 }

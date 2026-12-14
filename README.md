@@ -1,17 +1,18 @@
-# Scale Trainer
+# Trumpet Trainer
 
-Applicazione Python per esercizi mnemonici sulle scale musicali.
+Applicazione Python per esercizi mnemonici sulle diteggiature della tromba.
 
 ## Descrizione
 
-Scale Trainer è un'applicazione che aiuta a memorizzare le scale musicali attraverso esercizi interattivi. L'applicazione presenta sequenze casuali di gradi (1-7) e l'utente deve identificare la nota corrispondente nella scala selezionata, utilizzando una tastiera pianoforte virtuale.
+Trumpet Trainer è un'applicazione che aiuta a memorizzare le diteggiature della tromba attraverso esercizi interattivi. L'applicazione presenta note casuali e l'utente deve premere la combinazione corretta di valvole (1, 2, 3) per quella nota.
 
 ## Caratteristiche
 
-- **Notazione italiana**: Do, Re, Mi, Fa, Sol, La, Si
-- **12 scale maggiori** disponibili
-- **Tastiera pianoforte interattiva** con un'ottava completa
-- **Esercizi casuali** con lunghezza configurabile (5-20 gradi)
+- **Notazione italiana o anglosassone**: Do/Re/Mi o C/D/E
+- **Range C4–C6** (due ottave)
+- **Controlli valvole interattivi** (3 valvole + "aperto")
+- **Diteggiature alternative** supportate (es. Mi = 1+2 o 3)
+- **Esercizi casuali** con lunghezza configurabile
 - **Feedback visivo** immediato (colori per risposte corrette/errate)
 - **Tracciamento punteggio** e progresso
 - **Interfaccia moderna** con PyQt6
@@ -49,7 +50,7 @@ Scale Trainer è un'applicazione che aiuta a memorizzare le scale musicali attra
 
 4. Clicca "Nuovo Esercizio" per iniziare
 
-5. Clicca sulle note della tastiera pianoforte per rispondere ai gradi presentati
+5. Premi la combinazione di valvole corretta per la nota presentata
 
 6. Segui il feedback visivo e il punteggio
 
@@ -60,11 +61,11 @@ scale-trainer/
 ├── src/
 │   ├── main.py              # Punto di ingresso
 │   ├── models/              # Modelli dati
-│   │   ├── music_model.py   # Logica musicale
+│   │   ├── trumpet_model.py # Logica diteggiature tromba
 │   │   └── exercise_model.py # Gestione esercizi
 │   ├── views/               # Viste (GUI)
 │   │   ├── main_window.py   # Finestra principale
-│   │   └── piano_widget.py  # Widget tastiera
+│   │   └── valve_widget.py  # Widget controlli valvole
 │   ├── controllers/         # Controller
 │   │   └── main_controller.py
 │   └── utils/               # Utility
@@ -84,8 +85,8 @@ scale-trainer/
 
 L'applicazione è progettata per essere facilmente estendibile:
 
-### Aggiungere Nuove Scale
-Modifica `src/utils/constants.py` per aggiungere nuove scale al dizionario `SCALES_ITALIAN`.
+### Aggiungere Nuove Note / Diteggiature
+Modifica `TRUMPET_FINGERINGS` in `src/models/trumpet_model.py` per aggiungere note o modificare diteggiature.
 
 ### Aggiungere Nuovi Tipi di Esercizi
 Crea nuovi modelli in `src/models/` e aggiungi le relative viste e controller.

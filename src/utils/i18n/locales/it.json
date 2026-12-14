@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Scale Trainer",
+    "title": "Trumpet Trainer",
     "settings": "Impostazioni",
     "language": "Lingua",
     "notation": "Notazione note",
@@ -12,23 +12,13 @@
     "help": "Aiuto",
     "about": "Informazioni"
   },
-  "scales": {
-    "select_scale": "Seleziona scala",
-    "major_scales": "Scale maggiori",
-    "minor_scales": "Scale minori",
-    "c_major": "Do maggiore",
-    "g_major": "Sol maggiore",
-    "d_major": "Re maggiore",
-    "a_major": "La maggiore",
-    "e_major": "Mi maggiore",
-    "b_major": "Si maggiore",
-    "f_sharp_major": "Sol♭ maggiore",
-    "c_sharp_major": "Re♭ maggiore",
-    "a_minor": "La minore",
-    "e_minor": "Mi minore",
-    "b_minor": "Si minore",
-    "f_sharp_minor": "Sol♭ minore",
-    "c_sharp_minor": "Re♭ minore"
+  "trumpet": {
+    "valve_1": "Valvola 1",
+    "valve_2": "Valvola 2",
+    "valve_3": "Valvola 3",
+    "open": "Aperto",
+    "fingering": "Diteggiatura",
+    "alternate_fingering": "Diteggiatura alternativa"
   },
   "settings": {
     "title": "Impostazioni",
@@ -38,21 +28,19 @@
     "appearance": "Aspetto"
   },
   "ui": {
-    "scale_selection": "Selezione Scala",
-    "scale_label": "Scala:",
     "exercise_control": "Controllo Esercizio",
     "new_exercise": "Nuovo Esercizio",
     "stop": "Stop",
     "history": "Storico",
     "length": "Lunghezza:",
     "current_exercise": "Esercizio Corrente",
-    "degree": "Grado:",
-    "degree_with_value": "Grado: {degree}",
+    "note": "Nota:",
+    "note_with_value": "Nota: {note}",
     "sequence": "Sequenza: --",
     "score": "Punteggio",
     "correct": "Corrette: 0/0 (0%)",
-    "piano_keyboard": "Tastiera Pianoforte",
-    "select_scale_hint": "Seleziona una scala e avvia un nuovo esercizio!",
+    "valve_keyboard": "Controlli Valvole",
+    "select_scale_hint": "Avvia un nuovo esercizio per iniziare!",
     "file_menu": "File",
     "settings_menu": "Impostazioni",
     "settings_action": "Impostazioni...",
@@ -65,9 +53,8 @@
     "exercises_completed": "Esercizi completati:",
     "start_exercise_first": "Prima avvia un nuovo esercizio!",
     "exercise_completed": "Esercizio completato! Clicca 'Nuovo Esercizio'",
-    "correct_answer": "Corretto! {note} è il grado {degree}",
-    "wrong_answer": "Sbagliato! Il grado {degree} è {note}",
-    "scale_changed": "Scala cambiata in {scale}",
+    "correct_answer": "Corretto! La diteggiatura di {note} è {fingering}",
+    "wrong_answer": "Sbagliato! La diteggiatura di {note} è {fingering}",
     "new_sequence_generated": "Esercizio completato! Nuova sequenza generata. Continua..."
   }
 }

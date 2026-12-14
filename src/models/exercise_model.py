@@ -1,12 +1,11 @@
 """
-Modello per la gestione degli esercizi
+Modello per la gestione degli esercizi di diteggiatura della tromba
 """
 import random
-import time
 from typing import List, Tuple, Optional
 from dataclasses import dataclass
 from datetime import datetime
-from src.models.music_model import MusicModel
+from src.models.trumpet_model import TrumpetModel
 
 
 @dataclass
@@ -16,15 +15,15 @@ class ExerciseResult:
     percentage: float
     duration: float  # in secondi
     timestamp: datetime
-    scale: str  # Scala usata
-    sequence: List[int]  # Sequenza di gradi
+    scale: str  # (legacy) — per compatibilità con storico salvato
+    sequence: List[str]  # Sequenza di note (es. ['C4', 'E4', ...])
     answers: List[Optional[bool]]  # Risposte (True=corretto, False=sbagliato)
 
 
 class ExerciseModel:
-    def __init__(self, music_model: MusicModel, initial_history=None):
-        self.music_model = music_model
-        self.current_exercise: List[int] = []
+    def __init__(self, trumpet_model: TrumpetModel, initial_history=None):
+        self.trumpet_model = trumpet_model
+        self.current_exercise: List[str] = []
         self.current_position: int = 0
         self.score: int = 0
         self.total_attempts: int = 0
@@ -33,29 +32,30 @@ class ExerciseModel:
         self.answers: List[Optional[bool]] = []  # True=corretto, False=sbagliato, None=non risposto
 
     def generate_exercise(self, length: int = 10) -> list:
-        """Genera una sequenza casuale di gradi (1-7) senza ripetizioni consecutive"""
+        """Genera una sequenza casuale di note senza ripetizioni consecutive"""
         self.exercise_length = length
         self.current_exercise = []
 
-        # Genera il primo grado casualmente
-        last_degree = random.randint(1, 7)
-        self.current_exercise.append(last_degree)
+        all_notes = self.trumpet_model.get_all_notes()
+        if not all_notes:
+            return []
 
-        # Genera i gradi successivi evitando ripetizioni consecutive
+        # Genera la prima nota casualmente
+        last_note = random.choice(all_notes)
+        self.current_exercise.append(last_note)
+
+        # Genera le note successive evitando ripetizioni consecutive
         for _ in range(length - 1):
-            # Crea una lista di gradi possibili (1-7) escludendo l'ultimo usato
-            possible_degrees = [d for d in range(1, 8) if d != last_degree]
-
-            # Scegli un grado casuale tra quelli possibili
-            next_degree = random.choice(possible_degrees)
-            self.current_exercise.append(next_degree)
-            last_degree = next_degree
+            possible_notes = [n for n in all_notes if n != last_note]
+            next_note = random.choice(possible_notes)
+            self.current_exercise.append(next_note)
+            last_note = next_note
 
         # Resetta lo stato dell'esercizio
         self.current_position = 0
         self.score = 0
         self.total_attempts = 0
-        self.start_time = datetime.now()  # USA datetime.now() invece di time.time()
+        self.start_time = datetime.now()
         self.answers = [None] * length
 
         return self.current_exercise.copy()
@@ -68,7 +68,7 @@ class ExerciseModel:
             length: Lunghezza della nuova sequenza
 
         Returns:
-            Lista con la nuova sequenza di gradi
+            Lista con la nuova sequenza di note
         """
         # Salva il risultato dell'esercizio corrente se c'è
         if self.current_exercise and self.start_time:
@@ -78,7 +78,7 @@ class ExerciseModel:
                 percentage=self.get_score_percentage(),
                 duration=(datetime.now() - self.start_time).total_seconds(),
                 timestamp=datetime.now(),
-                scale=self.music_model.scale,
+                scale="trumpet",  # legacy field
                 sequence=self.current_exercise.copy(),
                 answers=self.answers.copy()
             )
@@ -87,36 +87,34 @@ class ExerciseModel:
         # Genera nuova sequenza
         return self.generate_exercise(length)
 
-    def get_current_degree(self) -> Optional[int]:
-        """Ottiene il grado corrente"""
+    def get_current_note(self) -> Optional[str]:
+        """Ottiene la nota corrente"""
         if self.current_position < len(self.current_exercise):
             return self.current_exercise[self.current_position]
         return None
 
-    def get_current_note(self) -> Optional[str]:
-        """Ottiene la nota corretta per il grado corrente"""
-        degree = self.get_current_degree()
-        if degree:
-            return self.music_model.degree_to_note(degree)
+    def get_current_fingering(self) -> Optional[Tuple[int, ...]]:
+        """Ottiene la diteggiatura corretta per la nota corrente"""
+        note = self.get_current_note()
+        if note:
+            return self.trumpet_model.get_fingering(note)
         return None
 
-    def check_answer(self, note: str) -> Tuple[bool, Optional[str]]:
-        """Verifica se la risposta è corretta"""
+    def check_answer(self, valves: Tuple[int, ...]) -> Tuple[bool, Optional[str]]:
+        """Verifica se la diteggiatura è corretta per la nota corrente"""
         correct_note = self.get_current_note()
         self.total_attempts += 1
 
-        # Usa note_to_degree per confrontare correttamente le note
-        # Questo gestisce automaticamente la conversione tra notazioni
-        user_degree = self.music_model.note_to_degree(note)
-        correct_degree = self.music_model.note_to_degree(correct_note)
+        if correct_note is None:
+            return False, None
 
-        if user_degree is not None and user_degree == correct_degree:
+        if self.trumpet_model.is_correct_fingering(correct_note, valves):
             self.score += 1
-            self.answers[self.current_position] = True  # Salva risposta corretta
+            self.answers[self.current_position] = True
             self.current_position += 1
             return True, correct_note
         else:
-            self.answers[self.current_position] = False  # Salva risposta sbagliata
+            self.answers[self.current_position] = False
             self.current_position += 1
             return False, correct_note
 
@@ -136,7 +134,7 @@ class ExerciseModel:
             return 0.0
         return (self.score / self.total_attempts) * 100
 
-    def finish_exercise(self, scale: str) -> ExerciseResult:
+    def finish_exercise(self, scale: str = "trumpet") -> ExerciseResult:
         """Termina l'esercizio e restituisce il risultato"""
         if self.start_time:
             duration = (datetime.now() - self.start_time).total_seconds()

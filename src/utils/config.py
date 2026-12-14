@@ -9,18 +9,17 @@ from datetime import datetime
 
 class Config:
     def __init__(self):
-        self.config_dir = Path.home() / '.scale-trainer'
+        self.config_dir = Path.home() / '.trumpet-trainer'
         self.config_file = self.config_dir / 'config.json'
         self.default_config = {
-            'last_scale': 'Do',
             'exercise_length': 10,
             'show_hints': True,
             'sound_enabled': True,
-            'keyboard_octave': 4,
             'theme': 'light',
-            'recent_exercises': [] ,
+            'recent_exercises': [],
             'language': 'it',  # 'it', 'en', 'ru'
             'use_english_notation': False,  # True = C,D,E; False = Do,Re,Mi
+            'allow_alternate_fingerings': True,  # Accetta diteggiature alternative
         }
         self.config = self.load_config()
     
@@ -34,7 +33,7 @@ class Config:
         try:
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 loaded = json.load(f)
-                for key in ['language', 'use_english_notation']:
+                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings']:
                     if key not in loaded:
                         loaded[key] = self.default_config[key]
                 return loaded

@@ -31,7 +31,7 @@ def build_macos():
     
     pyinstaller_cmd = [
         "pyinstaller",
-        "--name=ScaleTrainer",
+        "--name=TrumpetTrainer",
         "--windowed",  # No console
         "--onefile",
         "--clean",
@@ -43,7 +43,7 @@ def build_macos():
     
     # Info.plist personalizzato per macOS
     pyinstaller_cmd.extend([
-        "--osx-bundle-identifier=com.graziosov.scaletrainer",
+        "--osx-bundle-identifier=com.graziosov.trumpettrainer",
         f"--add-data=src:src",
         f"--add-data=requirements.txt:.",
         "src/main.py"
@@ -59,7 +59,7 @@ def build_windows():
     
     pyinstaller_cmd = [
         "pyinstaller",
-        "--name=ScaleTrainer",
+        "--name=TrumpetTrainer",
         "--windowed",
         "--onefile",
         "--clean",
@@ -83,7 +83,7 @@ def build_linux():
     
     pyinstaller_cmd = [
         "pyinstaller",
-        "--name=scaletrainer",
+        "--name=trumpettrainer",
         "--onefile",
         "--clean",
         "--noconfirm",
@@ -130,7 +130,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name='ScaleTrainer',
+    name='TrumpetTrainer',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -149,12 +149,12 @@ exe = EXE(
 if sys.platform == 'darwin':
     app = BUNDLE(
         exe,
-        name='ScaleTrainer.app',
+        name='TrumpetTrainer.app',
         icon='packaging/macos/icon.icns',
-        bundle_identifier='com.graziosov.scaletrainer',
+        bundle_identifier='com.graziosov.trumpettrainer',
         info_plist={
-            'CFBundleName': 'Scale Trainer',
-            'CFBundleDisplayName': 'Scale Trainer',
+            'CFBundleName': 'Trumpet Trainer',
+            'CFBundleDisplayName': 'Trumpet Trainer',
             'CFBundleVersion': '0.2.0',
             'CFBundleShortVersionString': '0.2.0',
             'NSHighResolutionCapable': 'True',

@@ -70,6 +70,14 @@ class SettingsDialog(QDialog):
         self.notation_group.setLayout(notation_layout)
         general_layout.addWidget(self.notation_group)
 
+        # Diteggiature alternative
+        self.alternate_group = QGroupBox()
+        alternate_layout = QVBoxLayout()
+        self.allow_alternate_check = QCheckBox()
+        alternate_layout.addWidget(self.allow_alternate_check)
+        self.alternate_group.setLayout(alternate_layout)
+        general_layout.addWidget(self.alternate_group)
+
         general_layout.addStretch()
         self.tabs.addTab(general_tab, "")  # Il titolo sarà impostato dal translation manager
 
@@ -165,6 +173,8 @@ class SettingsDialog(QDialog):
         # Checkbox
         tm.register_widget(self.show_hints_check, "settings.title", "text")  # "Mostra suggerimenti..."
         tm.register_widget(self.sound_enabled_check, "settings.audio_settings", "text")  # "Abilita suoni"
+        tm.register_widget(self.allow_alternate_check, "trumpet.alternate_fingering", "text")
+        tm.register_widget(self.alternate_group, "trumpet.alternate_fingering", "title")
 
         # Pulsanti
         tm.register_widget(self.save_button, "app.save", "text")
@@ -207,13 +217,18 @@ class SettingsDialog(QDialog):
         sound_enabled = self.config.get('sound_enabled', True)
         self.sound_enabled_check.setChecked(sound_enabled)
 
+        # Diteggiature alternative
+        allow_alternate = self.config.get('allow_alternate_fingerings', True)
+        self.allow_alternate_check.setChecked(allow_alternate)
+
     def save_settings(self):
         """Salva le impostazioni"""
         self.new_settings = {
             'language': self.lang_combo.currentData(),
             'use_english_notation': self.english_notation_radio.isChecked(),
             'show_hints': self.show_hints_check.isChecked(),
-            'sound_enabled': self.sound_enabled_check.isChecked()
+            'sound_enabled': self.sound_enabled_check.isChecked(),
+            'allow_alternate_fingerings': self.allow_alternate_check.isChecked(),
         }
 
         # Aggiorna la configurazione

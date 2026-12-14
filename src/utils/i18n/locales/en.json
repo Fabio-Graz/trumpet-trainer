@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Scale Trainer",
+    "title": "Trumpet Trainer",
     "settings": "Settings",
     "language": "Language",
     "notation": "Note Notation",
@@ -12,23 +12,13 @@
     "help": "Help",
     "about": "About"
   },
-  "scales": {
-    "select_scale": "Select scale",
-    "major_scales": "Major scales",
-    "minor_scales": "Minor scales",
-    "c_major": "C major",
-    "g_major": "G major",
-    "d_major": "D major",
-    "a_major": "A major",
-    "e_major": "E major",
-    "b_major": "B major",
-    "f_sharp_major": "G♭ major",
-    "c_sharp_major": "D♭ major",
-    "a_minor": "A minor",
-    "e_minor": "E minor",
-    "b_minor": "B minor",
-    "f_sharp_minor": "G♭ minor",
-    "c_sharp_minor": "D♭ minor"
+  "trumpet": {
+    "valve_1": "Valve 1",
+    "valve_2": "Valve 2",
+    "valve_3": "Valve 3",
+    "open": "Open",
+    "fingering": "Fingering",
+    "alternate_fingering": "Alternate fingering"
   },
   "settings": {
     "title": "Settings",
@@ -38,21 +28,19 @@
     "appearance": "Appearance"
   },
   "ui": {
-    "scale_selection": "Scale Selection",
-    "scale_label": "Scale:",
     "exercise_control": "Exercise Control",
     "new_exercise": "New Exercise",
     "stop": "Stop",
     "history": "History",
     "length": "Length:",
     "current_exercise": "Current Exercise",
-    "degree": "Degree:",
-    "degree_with_value": "Degree: {degree}",
+    "note": "Note:",
+    "note_with_value": "Note: {note}",
     "sequence": "Sequence: --",
     "score": "Score",
     "correct": "Correct: 0/0 (0%)",
-    "piano_keyboard": "Piano Keyboard",
-    "select_scale_hint": "Select a scale and start a new exercise!",
+    "valve_keyboard": "Valve Controls",
+    "select_scale_hint": "Start a new exercise to begin!",
     "file_menu": "File",
     "settings_menu": "Settings",
     "settings_action": "Settings...",
@@ -65,9 +53,8 @@
     "exercises_completed": "Exercises completed:",
     "start_exercise_first": "First start a new exercise!",
     "exercise_completed": "Exercise completed! Click 'New Exercise'",
-    "correct_answer": "Correct! {note} is degree {degree}",
-    "wrong_answer": "Wrong! Degree {degree} is {note}",
-    "scale_changed": "Scale changed to {scale}",
+    "correct_answer": "Correct! {note} fingering is {fingering}",
+    "wrong_answer": "Wrong! {note} fingering is {fingering}",
     "new_sequence_generated": "Exercise completed! New sequence generated. Continue..."
   }
 }
