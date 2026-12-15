@@ -34,7 +34,11 @@
     "note_range_min": "Nota più bassa:",
     "note_range_max": "Nota più alta:",
     "accidentals": "Note alterate",
-    "include_accidentals": "Includi diesis/bemolle (Do#, Re#, Fa#, Sol#, La#)"
+    "include_accidentals": "Includi diesis/bemolle (Do#, Re#, Fa#, Sol#, La#)",
+    "note_display_mode": "Visualizzazione note",
+    "display_text": "Solo note scritte",
+    "display_staff": "Solo pentagramma",
+    "display_both": "Entrambi"
   },
   "ui": {
     "exercise_control": "Controllo Esercizio",

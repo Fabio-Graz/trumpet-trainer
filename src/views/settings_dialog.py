@@ -149,6 +149,22 @@ class SettingsDialog(QDialog):
         self.accidentals_group.setLayout(accidentals_layout)
         exercise_layout.addWidget(self.accidentals_group)
 
+        # Modalità di visualizzazione note
+        self.display_mode_group = QGroupBox()
+        display_mode_layout = QVBoxLayout()
+        self.display_mode_btn_group = QButtonGroup(self)
+        self.display_text_radio = QRadioButton()
+        self.display_staff_radio = QRadioButton()
+        self.display_both_radio = QRadioButton()
+        self.display_mode_btn_group.addButton(self.display_text_radio)
+        self.display_mode_btn_group.addButton(self.display_staff_radio)
+        self.display_mode_btn_group.addButton(self.display_both_radio)
+        display_mode_layout.addWidget(self.display_text_radio)
+        display_mode_layout.addWidget(self.display_staff_radio)
+        display_mode_layout.addWidget(self.display_both_radio)
+        self.display_mode_group.setLayout(display_mode_layout)
+        exercise_layout.addWidget(self.display_mode_group)
+
         # Suggerimenti
         self.hints_group = QGroupBox()  # Senza testo iniziale
         hints_layout = QVBoxLayout()
@@ -211,6 +227,10 @@ class SettingsDialog(QDialog):
         tm.register_widget(self.note_range_group, "settings.note_range", "title")
         tm.register_widget(self.accidentals_group, "settings.accidentals", "title")
         tm.register_widget(self.include_accidentals_check, "settings.include_accidentals", "text")
+        tm.register_widget(self.display_mode_group, "settings.note_display_mode", "title")
+        tm.register_widget(self.display_text_radio, "settings.display_text", "text")
+        tm.register_widget(self.display_staff_radio, "settings.display_staff", "text")
+        tm.register_widget(self.display_both_radio, "settings.display_both", "text")
         tm.register_widget(self.hints_group, "settings.title", "title")  # "Suggerimenti"
         tm.register_widget(self.sound_group, "settings.audio_settings", "title")
 
@@ -307,6 +327,15 @@ class SettingsDialog(QDialog):
         include_accidentals = self.config.get('include_accidentals', False)
         self.include_accidentals_check.setChecked(include_accidentals)
 
+        # Modalità di visualizzazione note
+        display_mode = self.config.get('note_display_mode', 'both')
+        if display_mode == 'text':
+            self.display_text_radio.setChecked(True)
+        elif display_mode == 'staff':
+            self.display_staff_radio.setChecked(True)
+        else:
+            self.display_both_radio.setChecked(True)
+
     def _populate_note_range_combos(self):
         """Popola i combo min/max con tutte le note disponibili"""
         # Ottieni il trumpet_model dal parent (se disponibile)
@@ -336,6 +365,13 @@ class SettingsDialog(QDialog):
         else:
             input_mode = 'keyboard'
 
+        if self.display_text_radio.isChecked():
+            display_mode = 'text'
+        elif self.display_staff_radio.isChecked():
+            display_mode = 'staff'
+        else:
+            display_mode = 'both'
+
         self.new_settings = {
             'language': self.lang_combo.currentData(),
             'use_english_notation': self.english_notation_radio.isChecked(),
@@ -346,6 +382,7 @@ class SettingsDialog(QDialog):
             'note_range_min': self.note_range_min_combo.currentData(),
             'note_range_max': self.note_range_max_combo.currentData(),
             'include_accidentals': self.include_accidentals_check.isChecked(),
+            'note_display_mode': display_mode,
         }
 
         # Aggiorna la configurazione

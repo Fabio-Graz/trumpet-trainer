@@ -34,7 +34,11 @@
     "note_range_min": "Самая низкая нота:",
     "note_range_max": "Самая высокая нота:",
     "accidentals": "Альтерированные ноты",
-    "include_accidentals": "Включить диезы/бемоли (C#, D#, F#, G#, A#)"
+    "include_accidentals": "Включить диезы/бемоли (C#, D#, F#, G#, A#)",
+    "note_display_mode": "Отображение нот",
+    "display_text": "Только названия нот",
+    "display_staff": "Только нотный стан",
+    "display_both": "Оба"
   },
   "ui": {
     "exercise_control": "Управление упражнением",

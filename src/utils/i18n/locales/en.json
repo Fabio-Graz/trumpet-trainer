@@ -34,7 +34,11 @@
     "note_range_min": "Lowest note:",
     "note_range_max": "Highest note:",
     "accidentals": "Accidentals",
-    "include_accidentals": "Include sharps/flats (C#, D#, F#, G#, A#)"
+    "include_accidentals": "Include sharps/flats (C#, D#, F#, G#, A#)",
+    "note_display_mode": "Note Display",
+    "display_text": "Written notes only",
+    "display_staff": "Staff only",
+    "display_both": "Both"
   },
   "ui": {
     "exercise_control": "Exercise Control",

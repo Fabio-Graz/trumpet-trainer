@@ -39,6 +39,7 @@ class MainController:
         self.note_range_min = self.config.get('note_range_min', 'C4')
         self.note_range_max = self.config.get('note_range_max', 'C6')
         self.include_accidentals = self.config.get('include_accidentals', False)
+        self.note_display_mode = self.config.get('note_display_mode', 'both')
 
     def update_settings(self, new_settings):
         """Aggiorna le impostazioni (per i18n)"""
@@ -69,6 +70,9 @@ class MainController:
 
         if 'include_accidentals' in new_settings:
             self.include_accidentals = new_settings['include_accidentals']
+
+        if 'note_display_mode' in new_settings:
+            self.note_display_mode = new_settings['note_display_mode']
 
     def get_allowed_notes(self) -> list:
         """Restituisce le note consentite in base al range configurato"""

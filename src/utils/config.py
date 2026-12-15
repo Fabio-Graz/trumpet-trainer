@@ -24,6 +24,7 @@ class Config:
             'note_range_min': 'C4',  # Nota minima negli esercizi
             'note_range_max': 'C6',  # Nota massima negli esercizi
             'include_accidentals': False,  # Includi note alterate (diesis/bemolle)
+            'note_display_mode': 'both',  # 'text', 'staff', 'both'
         }
         self.config = self.load_config()
     
@@ -37,7 +38,7 @@ class Config:
         try:
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 loaded = json.load(f)
-                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings', 'input_mode', 'note_range_min', 'note_range_max', 'include_accidentals']:
+                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings', 'input_mode', 'note_range_min', 'note_range_max', 'include_accidentals', 'note_display_mode']:
                     if key not in loaded:
                         loaded[key] = self.default_config[key]
                 return loaded

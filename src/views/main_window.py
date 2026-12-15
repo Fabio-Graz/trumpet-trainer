@@ -13,6 +13,7 @@ from src.controllers.main_controller import MainController
 from src.utils.constants import *
 from src.views.history_window import HistoryWindow
 from src.views.settings_dialog import SettingsDialog
+from src.views.staff_widget import StaffWidget
 from src.utils.logger import info, debug, error
 
 
@@ -137,13 +138,17 @@ class MainWindow(QMainWindow):
         )
         exercise_layout = QVBoxLayout()
 
-        # Nota corrente
+        # Nota corrente (testo)
         self.note_label = QLabel()  # Senza testo iniziale
         self.controller.translation_manager.register_widget(
             self.note_label, "ui.note", "text"
         )
         self.note_label.setFont(QFont('Arial', 24, QFont.Weight.Bold))
         self.note_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        # Pentagramma
+        self.staff_widget = StaffWidget()
+        self.staff_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         # Progress bar
         self.progress_bar = QProgressBar()
@@ -161,6 +166,7 @@ class MainWindow(QMainWindow):
         self.sequence_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         exercise_layout.addWidget(self.note_label)
+        exercise_layout.addWidget(self.staff_widget, alignment=Qt.AlignmentFlag.AlignCenter)
         exercise_layout.addWidget(self.progress_bar)
         exercise_layout.addWidget(self.sequence_label)
         exercise_group.setLayout(exercise_layout)
@@ -451,6 +457,7 @@ class MainWindow(QMainWindow):
         """Resetta l'interfaccia dopo aver stoppato l'esercizio"""
         # Resetta nota a "Nota:"
         self.note_label.setText(self.controller.tr('ui.note', 'Nota:'))
+        self.staff_widget.clear()
 
         # Resetta sequenza a "Sequenza: --"
         self.sequence_label.setText(self.controller.tr('ui.sequence', 'Sequenza: --'))
@@ -656,6 +663,7 @@ class MainWindow(QMainWindow):
         debug(f"update_display chiamato - nota: {self.controller.get_current_note()}")
 
         # Aggiorna nota corrente
+        current_note = self.controller.get_current_note()
         current_note_display = self.controller.get_current_note_display()
 
         if current_note_display:
@@ -663,6 +671,16 @@ class MainWindow(QMainWindow):
             self.note_label.setText(base_msg.replace('{note}', current_note_display))
         else:
             self.note_label.setText(self.controller.tr('ui.note', 'Nota:'))
+
+        # Aggiorna pentagramma
+        self.staff_widget.set_note(current_note)
+
+        # Mostra/nascondi in base alla modalità di visualizzazione
+        mode = self.controller.note_display_mode
+        show_text = mode in ('text', 'both')
+        show_staff = mode in ('staff', 'both')
+        self.note_label.setVisible(show_text)
+        self.staff_widget.setVisible(show_staff)
 
         # Aggiorna hint tastiera
         self.keyboard_hint_label.setText(
