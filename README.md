@@ -97,3 +97,10 @@ Le viste sono separate in `src/views/` e possono essere modificate indipendentem
 ## Licenza
 
 [MIT License](LICENSE)
+
+
+# credits
+
+basato sul progetto 'scale-trainer' di @graziosov :
+
+https://github.com/graziosov/scale-trainer
