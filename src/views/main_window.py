@@ -39,6 +39,8 @@ class MainWindow(QMainWindow):
         # Stato tastiera: valvole attualmente premute
         self._pressed_valves: set = set()
         self._open_pressed: bool = False
+        # Combinazione in attesa di invio (catturata al rilascio dei tasti)
+        self._pending_valves: Optional[tuple] = None
         self._submit_timer: QTimer = QTimer(self)
         self._submit_timer.setSingleShot(True)
         self._submit_timer.timeout.connect(self._submit_keyboard_answer)
@@ -467,6 +469,7 @@ class MainWindow(QMainWindow):
         # Resetta stato valvole
         self._pressed_valves.clear()
         self._open_pressed = False
+        self._pending_valves = None
         self._update_valve_state_display()
 
     # ------------------------------------------------------------------
@@ -482,6 +485,9 @@ class MainWindow(QMainWindow):
         else:
             self._pressed_valves.discard(valve)
         self._update_valve_state_display()
+        # Cattura la combinazione corrente per l'invio
+        if self._pressed_valves:
+            self._pending_valves = tuple(sorted(self._pressed_valves))
         self._schedule_submit()
 
     def _on_open_button_clicked(self, checked: bool):
@@ -491,6 +497,7 @@ class MainWindow(QMainWindow):
             self._pressed_valves.clear()
             for btn in self.valve_buttons.values():
                 btn.setChecked(False)
+            self._pending_valves = ()
         else:
             self._open_pressed = False
         self._update_valve_state_display()
@@ -501,16 +508,15 @@ class MainWindow(QMainWindow):
         self._submit_timer.start(SUBMIT_DEBOUNCE_MS)
 
     def _submit_keyboard_answer(self):
-        """Invia la combinazione di valvole corrente come risposta"""
+        """Invia la combinazione di valvole catturata al rilascio dei tasti"""
         if not self.controller.get_current_note():
+            self._pending_valves = None
             return
 
-        if self._open_pressed:
-            valves: Tuple[int, ...] = ()
-        elif self._pressed_valves:
-            valves = tuple(sorted(self._pressed_valves))
-        else:
-            # Nessuna valvola premuta e "open" non attivo: non inviare
+        valves = self._pending_valves
+        self._pending_valves = None
+
+        if valves is None:
             return
 
         self._submit_valves(valves)
@@ -599,6 +605,13 @@ class MainWindow(QMainWindow):
 
         key = event.key()
         if key in KEY_TO_VALVE:
+            # Cattura la combinazione PRIMA di rimuovere il tasto rilasciato,
+            # ma solo se non c'è già un invio in attesa (per gestire i chord)
+            if not self._submit_timer.isActive():
+                if self._open_pressed:
+                    self._pending_valves = ()
+                elif self._pressed_valves:
+                    self._pending_valves = tuple(sorted(self._pressed_valves))
             self._pressed_valves.discard(KEY_TO_VALVE[key])
             self._update_valve_state_display()
             self._schedule_submit()
@@ -606,6 +619,9 @@ class MainWindow(QMainWindow):
             return
 
         if key == KEY_OPEN:
+            # Cattura "aperto" prima di azzerare lo stato
+            if not self._submit_timer.isActive():
+                self._pending_valves = ()
             self._open_pressed = False
             self._update_valve_state_display()
             self._schedule_submit()
