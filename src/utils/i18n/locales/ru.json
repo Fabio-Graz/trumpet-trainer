@@ -25,7 +25,11 @@
     "language_settings": "Язык",
     "notation_settings": "Нотная запись",
     "audio_settings": "Аудио",
-    "appearance": "Внешний вид"
+    "appearance": "Внешний вид",
+    "input_mode": "Режим ввода",
+    "input_keyboard": "Клавиатура (J/K/L + Пробел)",
+    "input_mouse": "Мышь (кнопки клапанов)",
+    "input_both": "Оба"
   },
   "ui": {
     "exercise_control": "Управление упражнением",
@@ -40,6 +44,7 @@
     "score": "Счет",
     "correct": "Правильно: 0/0 (0%)",
     "valve_keyboard": "Управление клапанами",
+    "keyboard_hint": "J=1  K=2  L=3  Пробел=Открыто",
     "select_scale_hint": "Начните новое упражнение!",
     "file_menu": "Файл",
     "settings_menu": "Настройки",

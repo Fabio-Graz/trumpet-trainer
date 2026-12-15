@@ -25,7 +25,11 @@
     "language_settings": "Lingua",
     "notation_settings": "Notazione musicale",
     "audio_settings": "Audio",
-    "appearance": "Aspetto"
+    "appearance": "Aspetto",
+    "input_mode": "Modalità di input",
+    "input_keyboard": "Tastiera (J/K/L + Spazio)",
+    "input_mouse": "Mouse (pulsanti valvole)",
+    "input_both": "Entrambi"
   },
   "ui": {
     "exercise_control": "Controllo Esercizio",
@@ -40,6 +44,7 @@
     "score": "Punteggio",
     "correct": "Corrette: 0/0 (0%)",
     "valve_keyboard": "Controlli Valvole",
+    "keyboard_hint": "J=1  K=2  L=3  Spazio=Aperto",
     "select_scale_hint": "Avvia un nuovo esercizio per iniziare!",
     "file_menu": "File",
     "settings_menu": "Impostazioni",

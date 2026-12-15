@@ -20,6 +20,7 @@ class Config:
             'language': 'it',  # 'it', 'en', 'ru'
             'use_english_notation': False,  # True = C,D,E; False = Do,Re,Mi
             'allow_alternate_fingerings': True,  # Accetta diteggiature alternative
+            'input_mode': 'keyboard',  # 'keyboard', 'mouse', 'both'
         }
         self.config = self.load_config()
     
@@ -33,7 +34,7 @@ class Config:
         try:
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 loaded = json.load(f)
-                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings']:
+                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings', 'input_mode']:
                     if key not in loaded:
                         loaded[key] = self.default_config[key]
                 return loaded

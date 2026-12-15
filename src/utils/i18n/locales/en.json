@@ -25,7 +25,11 @@
     "language_settings": "Language",
     "notation_settings": "Musical Notation",
     "audio_settings": "Audio",
-    "appearance": "Appearance"
+    "appearance": "Appearance",
+    "input_mode": "Input Mode",
+    "input_keyboard": "Keyboard (J/K/L + Space)",
+    "input_mouse": "Mouse (valve buttons)",
+    "input_both": "Both"
   },
   "ui": {
     "exercise_control": "Exercise Control",
@@ -40,6 +44,7 @@
     "score": "Score",
     "correct": "Correct: 0/0 (0%)",
     "valve_keyboard": "Valve Controls",
+    "keyboard_hint": "J=1  K=2  L=3  Space=Open",
     "select_scale_hint": "Start a new exercise to begin!",
     "file_menu": "File",
     "settings_menu": "Settings",

@@ -3,19 +3,29 @@ Finestra principale dell'applicazione
 """
 from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton, QComboBox, QProgressBar,
+    QLabel, QPushButton, QProgressBar,
     QGroupBox, QSpinBox, QMessageBox, QMenuBar, QMenu, QToolBar,
-    QSizePolicy  # AGGIUNTO
+    QSizePolicy
 )
-from PyQt6.QtGui import QAction, QFont, QPalette, QColor  # QAction è in QtGui
+from PyQt6.QtGui import QAction, QFont, QPalette, QColor
 from PyQt6.QtCore import Qt, pyqtSlot, QSize, QTimer
-from src.views.piano_widget import PianoWidget as ModernPianoWidget
 from src.controllers.main_controller import MainController
 from src.utils.constants import *
 from src.views.history_window import HistoryWindow
-# Aggiungi import per il dialogo settings
 from src.views.settings_dialog import SettingsDialog
 from src.utils.logger import info, debug, error
+
+
+# Mappatura tasti -> valvole
+KEY_TO_VALVE = {
+    Qt.Key.Key_J: 1,
+    Qt.Key.Key_K: 2,
+    Qt.Key.Key_L: 3,
+}
+# Tasto per "aperto" (nessuna valvola)
+KEY_OPEN = Qt.Key.Key_Space
+# Debounce per invio risposta (ms)
+SUBMIT_DEBOUNCE_MS = 80
 
 
 class MainWindow(QMainWindow):
@@ -25,6 +35,14 @@ class MainWindow(QMainWindow):
         super().__init__()
         info("Creazione MainWindow...")
         self.controller = MainController()
+
+        # Stato tastiera: valvole attualmente premute
+        self._pressed_valves: set = set()
+        self._open_pressed: bool = False
+        self._submit_timer: QTimer = QTimer(self)
+        self._submit_timer.setSingleShot(True)
+        self._submit_timer.timeout.connect(self._submit_keyboard_answer)
+
         self.init_ui()
         info("MainWindow inizializzata")
 
@@ -32,6 +50,10 @@ class MainWindow(QMainWindow):
         self.controller.translation_manager.language_changed.connect(
             self.on_language_changed
         )
+
+        # Abilita ricezione eventi tastiera
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setFocus()
 
     def init_ui(self):
         """Inizializza l'interfaccia"""
@@ -53,40 +75,6 @@ class MainWindow(QMainWindow):
         # Configura menu bar e toolbar
         self.setup_menu_bar()
         self.setup_toolbar()  # AGGIUNTA
-
-        # 1. Sezione selezione scala - MODIFICATA
-        scale_group = QGroupBox()  # Senza testo iniziale
-        self.controller.translation_manager.register_widget(
-            scale_group, "ui.scale_selection", "title"
-        )
-        scale_layout = QHBoxLayout()
-
-        scale_label = QLabel()  # Senza testo iniziale
-        self.controller.translation_manager.register_widget(
-            scale_label, "ui.scale_label", "text"
-        )
-        scale_label.setFont(QFont('Arial', 12))
-
-        self.scale_combo = QComboBox()
-        # Usa i nomi tradotti
-        scales_display = self.controller.get_all_scales_display()
-        self.scale_combo.addItems(scales_display)
-
-        # Trova la scala corrente nella lista display
-        current_scale = self.controller.get_current_scale()
-        current_display = self.controller.get_scale_display_name(current_scale)
-        index = self.scale_combo.findText(current_display)
-        if index >= 0:
-            self.scale_combo.setCurrentIndex(index)
-
-        self.scale_combo.currentTextChanged.connect(self.on_scale_changed)
-        self.scale_combo.setFont(QFont('Arial', 12))
-        self.scale_combo.setFixedWidth(150)
-
-        scale_layout.addWidget(scale_label)
-        scale_layout.addWidget(self.scale_combo)
-        scale_layout.addStretch()
-        scale_group.setLayout(scale_layout)
 
         # 2. Sezione controllo esercizio - MODIFICATA
         control_group = QGroupBox()  # Senza testo iniziale
@@ -147,13 +135,13 @@ class MainWindow(QMainWindow):
         )
         exercise_layout = QVBoxLayout()
 
-        # Grado corrente
-        self.degree_label = QLabel()  # Senza testo iniziale
+        # Nota corrente
+        self.note_label = QLabel()  # Senza testo iniziale
         self.controller.translation_manager.register_widget(
-            self.degree_label, "ui.degree", "text"
+            self.note_label, "ui.note", "text"
         )
-        self.degree_label.setFont(QFont('Arial', 24, QFont.Weight.Bold))
-        self.degree_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.note_label.setFont(QFont('Arial', 24, QFont.Weight.Bold))
+        self.note_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # Progress bar
         self.progress_bar = QProgressBar()
@@ -170,7 +158,7 @@ class MainWindow(QMainWindow):
         self.sequence_label.setFont(QFont('Arial', 12))
         self.sequence_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        exercise_layout.addWidget(self.degree_label)
+        exercise_layout.addWidget(self.note_label)
         exercise_layout.addWidget(self.progress_bar)
         exercise_layout.addWidget(self.sequence_label)
         exercise_group.setLayout(exercise_layout)
@@ -192,20 +180,52 @@ class MainWindow(QMainWindow):
         score_layout.addStretch()
         score_group.setLayout(score_layout)
 
-        # 5. Tastiera pianoforte - MODIFICATA
-        piano_group = QGroupBox()  # Senza testo iniziale
+        # 5. Controlli valvole (mouse + tastiera)
+        valve_group = QGroupBox()  # Senza testo iniziale
         self.controller.translation_manager.register_widget(
-            piano_group, "ui.piano_keyboard", "title"
+            valve_group, "ui.valve_keyboard", "title"
         )
-        piano_layout = QVBoxLayout()
+        valve_layout = QVBoxLayout()
 
-        self.piano_widget = ModernPianoWidget(start_octave=3, end_octave=5)
+        # Riga pulsanti valvole (mouse)
+        buttons_row = QHBoxLayout()
+        buttons_row.addStretch()
 
-        # Collega il segnale per compatibilità
-        self.piano_widget.note_clicked.connect(self.on_note_clicked)
+        self.valve_buttons = {}
+        for v in (1, 2, 3):
+            btn = QPushButton(f"{v}")
+            btn.setFixedSize(70, 70)
+            btn.setFont(QFont('Arial', 18, QFont.Weight.Bold))
+            btn.setCheckable(True)
+            btn.clicked.connect(lambda checked, valve=v: self._on_valve_button_clicked(valve, checked))
+            self.valve_buttons[v] = btn
+            buttons_row.addWidget(btn)
 
-        piano_layout.addWidget(self.piano_widget, alignment=Qt.AlignmentFlag.AlignCenter)
-        piano_group.setLayout(piano_layout)
+        # Pulsante "aperto"
+        self.open_button = QPushButton("0")
+        self.open_button.setFixedSize(70, 70)
+        self.open_button.setFont(QFont('Arial', 18, QFont.Weight.Bold))
+        self.open_button.setCheckable(True)
+        self.open_button.clicked.connect(self._on_open_button_clicked)
+        buttons_row.addWidget(self.open_button)
+
+        buttons_row.addStretch()
+        valve_layout.addLayout(buttons_row)
+
+        # Riga stato valvole correnti
+        self.valve_state_label = QLabel()
+        self.valve_state_label.setFont(QFont('Arial', 12))
+        self.valve_state_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        valve_layout.addWidget(self.valve_state_label)
+
+        # Riga hint tastiera
+        self.keyboard_hint_label = QLabel()
+        self.keyboard_hint_label.setFont(QFont('Arial', 10))
+        self.keyboard_hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.keyboard_hint_label.setStyleSheet("color: #868E96;")
+        valve_layout.addWidget(self.keyboard_hint_label)
+
+        valve_group.setLayout(valve_layout)
 
         # 6. Feedback
         self.feedback_label = QLabel()  # Senza testo iniziale
@@ -216,11 +236,10 @@ class MainWindow(QMainWindow):
         self.feedback_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # Aggiungi tutti i gruppi al layout principale
-        main_layout.addWidget(scale_group)
         main_layout.addWidget(control_group)
         main_layout.addWidget(exercise_group)
         main_layout.addWidget(score_group)
-        main_layout.addWidget(piano_group)
+        main_layout.addWidget(valve_group)
         main_layout.addWidget(self.feedback_label)
 
         # Aggiorna display iniziale
@@ -335,31 +354,14 @@ class MainWindow(QMainWindow):
         """Mostra la finestra 'Informazioni'"""
         QMessageBox.about(self,
                           self.tr("ui.about_action"),
-                          self.tr("Scale Trainer v1.0\n\n"
-                                  "Applicazione per esercitarsi con le scale musicali.\n"
+                          self.tr("Trumpet Trainer v1.0\n\n"
+                                  "Applicazione per esercitarsi con le diteggiature della tromba.\n"
                                   "Sviluppato con PyQt6."))
 
     def refresh_ui(self):
         """Ricarica l'interfaccia senza ricrearla"""
         # Aggiorna titolo finestra
         self.setWindowTitle(self.get_translated_title())
-
-        # Aggiorna nomi delle scale nel combobox
-        current_scale = self.controller.get_current_scale()
-        current_index = self.scale_combo.currentIndex()
-
-        self.scale_combo.clear()
-        scales_display = self.controller.get_all_scales_display()
-        self.scale_combo.addItems(scales_display)
-
-        # Ripristina selezione se possibile
-        if current_scale:
-            current_display = self.controller.get_scale_display_name(current_scale)
-            index = self.scale_combo.findText(current_display)
-            if index >= 0:
-                self.scale_combo.setCurrentIndex(index)
-            elif current_index >= 0 and current_index < self.scale_combo.count():
-                self.scale_combo.setCurrentIndex(current_index)
 
         # Il TranslationManager si occupa già di aggiornare tutti i widget registrati
         # Aggiorna display
@@ -390,63 +392,11 @@ class MainWindow(QMainWindow):
     def tr(self, text):
         """Funzione di traduzione semplificata"""
         # Se è una chiave di traduzione (inizia con ui., app., etc.)
-        if text.startswith(('ui.', 'app.', 'scales.', 'settings.')):
+        if text.startswith(('ui.', 'app.', 'trumpet.', 'settings.')):
             return self.controller.tr(text, text)
-
-        # Gestione speciale per messaggi con parametri (mantenuta per compatibilità)
-        if text.startswith('Corretto!') and 'è il grado' in text:
-            # Estrai note e grado dal testo originale
-            parts = text.split(' è il grado ')
-            if len(parts) == 2:
-                note = parts[0].replace('Corretto! ', '').strip()
-                degree = parts[1].strip()
-                # Ottieni la traduzione base
-                base_msg = self.controller.tr('ui.correct_answer', 'Corretto! {note} è il grado {degree}')
-                # Sostituisci i placeholder
-                return base_msg.replace('{note}', note).replace('{degree}', degree)
-            return text
-
-        elif text.startswith('Sbagliato!') and 'è' in text:
-            # Estrai grado e nota dal testo originale
-            parts = text.replace('Sbagliato! Il grado ', '').split(' è ')
-            if len(parts) == 2:
-                degree = parts[0].strip()
-                note = parts[1].strip()
-                # Ottieni la traduzione base
-                base_msg = self.controller.tr('ui.wrong_answer', 'Sbagliato! Il grado {degree} è {note}')
-                # Sostituisci i placeholder
-                return base_msg.replace('{degree}', degree).replace('{note}', note)
-            return text
-
-        elif text.startswith('Scala cambiata in'):
-            # Estrai il nome della scala
-            scale = text.replace('Scala cambiata in ', '').strip()
-            # Ottieni la traduzione base
-            base_msg = self.controller.tr('ui.scale_changed', 'Scala cambiata in {scale}')
-            # Sostituisci i placeholder
-            return base_msg.replace('{scale}', scale)
 
         # Altrimenti passa direttamente al controller
         return self.controller.tr(text, text)
-
-    @pyqtSlot(str)
-    def on_scale_changed(self, scale_display: str):
-        """Gestisce il cambio di scala"""
-        # Converti dal nome display al nome interno se necessario
-        scale_internal = self.get_scale_internal_name(scale_display)
-
-        if self.controller.set_scale(scale_internal):
-            # Usa la chiave di traduzione con placeholder
-            base_msg = self.controller.tr('ui.scale_changed', 'Scala cambiata in {scale}')
-            message = base_msg.replace('{scale}', scale_display)
-            self.feedback_label.setText(message)
-            self.feedback_label.setStyleSheet("color: blue;")
-            self.update_display()
-
-    def get_scale_internal_name(self, display_name: str):
-        """Converte il nome display nel nome interno della scala"""
-        # Usa il metodo del controller per la conversione
-        return self.controller.music_model.convert_scale_display_to_internal(display_name)
 
     @pyqtSlot()
     def on_start_exercise(self):
@@ -460,12 +410,13 @@ class MainWindow(QMainWindow):
         self.feedback_label.setText(self.tr("ui.session_started"))
         self.feedback_label.setStyleSheet("color: blue;")
 
+        self.setFocus()
         self.update_display()
 
     @pyqtSlot()
     def on_stop_exercise(self):
         """Ferma la sessione corrente e mostra le statistiche"""
-        if not self.controller.get_current_degree():
+        if not self.controller.get_current_note():
             self.feedback_label.setText(self.tr("ui.no_active_session"))
             self.feedback_label.setStyleSheet("color: red;")
             return
@@ -496,12 +447,12 @@ class MainWindow(QMainWindow):
 
     def _reset_ui_after_stop(self):
         """Resetta l'interfaccia dopo aver stoppato l'esercizio"""
-        # Resetta grado a "Grado:" (senza valore)
-        self.degree_label.setText(self.controller.tr('ui.degree', 'Grado:'))
+        # Resetta nota a "Nota:"
+        self.note_label.setText(self.controller.tr('ui.note', 'Nota:'))
 
         # Resetta sequenza a "Sequenza: --"
         self.sequence_label.setText(self.controller.tr('ui.sequence', 'Sequenza: --'))
-        self.sequence_label.setTextFormat(Qt.TextFormat.PlainText)  # Rimuovi rich text
+        self.sequence_label.setTextFormat(Qt.TextFormat.PlainText)
 
         # Resetta progress bar
         self.progress_bar.setValue(0)
@@ -513,57 +464,155 @@ class MainWindow(QMainWindow):
         self.feedback_label.setText(self.tr("ui.session_ended"))
         self.feedback_label.setStyleSheet("color: blue;")
 
-    @pyqtSlot(str)
-    def on_note_clicked(self, note: str):
-        """Gestisce il click su una nota"""
-        debug(f"Nota cliccata: {note}")
+        # Resetta stato valvole
+        self._pressed_valves.clear()
+        self._open_pressed = False
+        self._update_valve_state_display()
 
-        if not self.controller.get_current_degree():
+    # ------------------------------------------------------------------
+    # Input valvole (mouse + tastiera)
+    # ------------------------------------------------------------------
+
+    def _on_valve_button_clicked(self, valve: int, checked: bool):
+        """Gestisce il click su un pulsante valvola (mouse)"""
+        if checked:
+            self._pressed_valves.add(valve)
+            self._open_pressed = False
+            self.open_button.setChecked(False)
+        else:
+            self._pressed_valves.discard(valve)
+        self._update_valve_state_display()
+        self._schedule_submit()
+
+    def _on_open_button_clicked(self, checked: bool):
+        """Gestisce il click sul pulsante 'aperto' (mouse)"""
+        if checked:
+            self._open_pressed = True
+            self._pressed_valves.clear()
+            for btn in self.valve_buttons.values():
+                btn.setChecked(False)
+        else:
+            self._open_pressed = False
+        self._update_valve_state_display()
+        self._schedule_submit()
+
+    def _schedule_submit(self):
+        """Programma l'invio della risposta dopo il debounce"""
+        self._submit_timer.start(SUBMIT_DEBOUNCE_MS)
+
+    def _submit_keyboard_answer(self):
+        """Invia la combinazione di valvole corrente come risposta"""
+        if not self.controller.get_current_note():
+            return
+
+        if self._open_pressed:
+            valves: Tuple[int, ...] = ()
+        elif self._pressed_valves:
+            valves = tuple(sorted(self._pressed_valves))
+        else:
+            # Nessuna valvola premuta e "open" non attivo: non inviare
+            return
+
+        self._submit_valves(valves)
+
+        # Reset stato dopo invio
+        self._pressed_valves.clear()
+        self._open_pressed = False
+        for btn in self.valve_buttons.values():
+            btn.setChecked(False)
+        self.open_button.setChecked(False)
+        self._update_valve_state_display()
+
+    def _submit_valves(self, valves: Tuple[int, ...]):
+        """Verifica la risposta con la combinazione di valvole data"""
+        if not self.controller.get_current_note():
             self.feedback_label.setText(self.tr("ui.start_exercise_first"))
             self.feedback_label.setStyleSheet("color: red;")
             return
 
-        # if self.controller.is_exercise_complete():
-        #     self.feedback_label.setText(self.tr("ui.exercise_completed"))
-        #     self.feedback_label.setStyleSheet("color: green;")
-        #     return
+        current_note = self.controller.get_current_note()
+        current_note_display = self.controller.get_current_note_display()
+        correct_fingering = self.controller.get_current_fingering_display()
 
-        # Salva il grado corrente PRIMA di verificare la risposta
-        current_degree = self.controller.get_current_degree()
-        debug(f"Grado corrente: {current_degree}")
-        debug(f"Nota corretta attesa: {self.controller.get_current_note()}")
+        is_correct, _ = self.controller.check_answer(valves)
 
-        # Verifica la risposta
-        is_correct, correct_note = self.controller.check_answer(note)
-
-        # Aggiorna display
         self.update_display()
 
-        # Mostra feedback usando il grado salvato
         if is_correct:
-            # Usa la chiave di traduzione con placeholder
-            base_msg = self.controller.tr('ui.correct_answer', 'Corretto! {note} è il grado {degree}')
-            message = base_msg.replace('{note}', note).replace('{degree}', str(current_degree))
+            base_msg = self.controller.tr('ui.correct_answer', 'Corretto! La diteggiatura di {note} è {fingering}')
+            message = base_msg.replace('{note}', current_note_display or '').replace('{fingering}', correct_fingering or '')
             self.feedback_label.setText(message)
             self.feedback_label.setStyleSheet("color: green;")
-
-            # Se l'esercizio è completo, aspetta 2 secondi prima di generare nuova sequenza
-            if self.controller.is_exercise_complete():
-                info("Esercizio completato, attesa 2 secondi prima di nuova sequenza")
-                QTimer.singleShot(2000, self._generate_new_sequence)
-                return
         else:
-            # Usa la chiave di traduzione con placeholder
-            base_msg = self.controller.tr('ui.wrong_answer', 'Sbagliato! Il grado {degree} è {note}')
-            message = base_msg.replace('{degree}', str(current_degree)).replace('{note}', correct_note)
+            base_msg = self.controller.tr('ui.wrong_answer', 'Sbagliato! La diteggiatura di {note} è {fingering}')
+            message = base_msg.replace('{note}', current_note_display or '').replace('{fingering}', correct_fingering or '')
             self.feedback_label.setText(message)
             self.feedback_label.setStyleSheet("color: red;")
 
-            # AGGIUNGI: Anche per risposte sbagliate, se l'esercizio è completo
-            if self.controller.is_exercise_complete():
-                info("Esercizio completato con risposta sbagliata, attesa 2 secondi")
-                QTimer.singleShot(2000, self._generate_new_sequence)
-                return
+        if self.controller.is_exercise_complete():
+            info("Esercizio completato, attesa 2 secondi prima di nuova sequenza")
+            QTimer.singleShot(2000, self._generate_new_sequence)
+
+    def _update_valve_state_display(self):
+        """Aggiorna la label che mostra lo stato corrente delle valvole"""
+        if self._open_pressed:
+            state = self.controller.tr("trumpet.open", "Aperto")
+        elif self._pressed_valves:
+            state = "+".join(str(v) for v in sorted(self._pressed_valves))
+        else:
+            state = "—"
+        self.valve_state_label.setText(state)
+
+    # ------------------------------------------------------------------
+    # Eventi tastiera
+    # ------------------------------------------------------------------
+
+    def keyPressEvent(self, event):
+        """Gestisce la pressione dei tasti per le valvole"""
+        if event.isAutoRepeat():
+            return
+
+        key = event.key()
+        if key in KEY_TO_VALVE:
+            self._pressed_valves.add(KEY_TO_VALVE[key])
+            self._open_pressed = False
+            self.open_button.setChecked(False)
+            self._update_valve_state_display()
+            event.accept()
+            return
+
+        if key == KEY_OPEN:
+            self._open_pressed = True
+            self._pressed_valves.clear()
+            for btn in self.valve_buttons.values():
+                btn.setChecked(False)
+            self._update_valve_state_display()
+            event.accept()
+            return
+
+        super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event):
+        """Gestisce il rilascio dei tasti: invia la risposta dopo il debounce"""
+        if event.isAutoRepeat():
+            return
+
+        key = event.key()
+        if key in KEY_TO_VALVE:
+            self._pressed_valves.discard(KEY_TO_VALVE[key])
+            self._update_valve_state_display()
+            self._schedule_submit()
+            event.accept()
+            return
+
+        if key == KEY_OPEN:
+            self._open_pressed = False
+            self._update_valve_state_display()
+            self._schedule_submit()
+            event.accept()
+            return
+
+        super().keyReleaseEvent(event)
 
     def _generate_new_sequence(self):
         """Genera una nuova sequenza dopo l'attesa (chiamato dal timer)"""
@@ -588,16 +637,21 @@ class MainWindow(QMainWindow):
         """Aggiorna tutti gli elementi della GUI"""
 
         # DEBUG
-        debug(f"update_display chiamato - grado: {self.controller.get_current_degree()}")
+        debug(f"update_display chiamato - nota: {self.controller.get_current_note()}")
 
-        # Aggiorna grado corrente
-        current_degree = self.controller.get_current_degree()
+        # Aggiorna nota corrente
+        current_note_display = self.controller.get_current_note_display()
 
-        if current_degree:
-            base_msg = self.controller.tr('ui.degree_with_value', 'Grado: {degree}')
-            self.degree_label.setText(base_msg.replace('{degree}', str(current_degree)))
+        if current_note_display:
+            base_msg = self.controller.tr('ui.note_with_value', 'Nota: {note}')
+            self.note_label.setText(base_msg.replace('{note}', current_note_display))
         else:
-            self.degree_label.setText(self.controller.tr('ui.degree', 'Grado:'))
+            self.note_label.setText(self.controller.tr('ui.note', 'Nota:'))
+
+        # Aggiorna hint tastiera
+        self.keyboard_hint_label.setText(
+            self.controller.tr('ui.keyboard_hint', 'J=1  K=2  L=3  Spazio=Aperto')
+        )
 
         # Aggiorna progress bar
         progress = int(self.controller.get_progress() * 100)
@@ -624,24 +678,26 @@ class MainWindow(QMainWindow):
 
         if sequence:
             seq_parts = []
-            for i, degree in enumerate(sequence):
-                degree_str = str(degree)
+            for i, note in enumerate(sequence):
+                note_display = self.controller.trumpet_model.note_to_display(
+                    note, self.controller.use_english_notation
+                )
 
                 # Applica stili in base allo stato
                 if i < len(answers) and answers[i] is not None:
-                    # Grado già risposto
+                    # Nota già risposta
                     if answers[i] is True:  # Corretto
-                        seq_parts.append(f'<span style="color: #51CF66;">{degree_str}</span>')
+                        seq_parts.append(f'<span style="color: #51CF66;">{note_display}</span>')
                     elif answers[i] is False:  # Sbagliato
-                        seq_parts.append(f'<span style="color: #FF6B6B;">{degree_str}</span>')
+                        seq_parts.append(f'<span style="color: #FF6B6B;">{note_display}</span>')
                     else:
-                        seq_parts.append(f'<span style="color: #868E96;">{degree_str}</span>')
+                        seq_parts.append(f'<span style="color: #868E96;">{note_display}</span>')
                 elif i == self.controller.get_current_position():
-                    # Grado corrente (da indovinare)
-                    seq_parts.append(f'<span style="font-weight: bold; color: #339AF0;">{degree_str}</span>')
+                    # Nota corrente (da indovinare)
+                    seq_parts.append(f'<span style="font-weight: bold; color: #339AF0;">{note_display}</span>')
                 else:
-                    # Grado futuro (non ancora raggiunto)
-                    seq_parts.append(f'<span style="color: #868E96;">{degree_str}</span>')
+                    # Nota futura (non ancora raggiunta)
+                    seq_parts.append(f'<span style="color: #868E96;">{note_display}</span>')
 
             # Soluzione robusta: gestisci sia il placeholder che il caso "--"
             base_msg = self.controller.tr('ui.sequence', 'Sequenza: {sequence}')

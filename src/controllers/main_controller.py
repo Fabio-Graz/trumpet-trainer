@@ -1,8 +1,8 @@
 """
 Controller principale dell'applicazione
 """
-from typing import Optional
-from src.models.music_model import MusicModel
+from typing import Optional, Tuple
+from src.models.trumpet_model import TrumpetModel
 from src.models.exercise_model import ExerciseModel
 from src.utils.config import Config
 from src.utils.i18n.translator import Translator
@@ -27,40 +27,13 @@ class MainController:
         # Crea il translation manager
         self.translation_manager = TranslationManager(self.translator)
 
-        # Crea music_model con la notazione corretta
-        self.music_model = MusicModel(use_english_notation=self.use_english_notation)
+        # Crea trumpet_model
+        self.trumpet_model = TrumpetModel()
 
         # Carica lo storico salvato
         saved_history = self.config.load_exercise_history()
 
-        self.exercise_model = ExerciseModel(self.music_model, saved_history)
-
-        # Carica configurazioni salvate
-        self.load_config()
-
-    def load_config(self):
-        """Carica le configurazioni dal file"""
-        last_scale = self.config.get('last_scale', 'Do')
-
-        # Gestisci il caso speciale: se il config salvato ha 'Fa#',
-        # convertilo in 'Solb' per il display
-        if last_scale == 'Fa#':
-            last_scale = 'Solb'
-
-        # Converti se necessario
-        scale_internal = self.music_model.convert_scale_display_to_internal(last_scale)
-        self.music_model.set_scale(scale_internal)
-
-    def save_config(self):
-        """Salva le configurazioni correnti"""
-        # Salva sempre in notazione italiana internamente
-        current_scale = self.music_model.scale  # Nome interno (italiano)
-
-        # Se la scala è Fa#, salviamo Solb per compatibilità futura
-        if current_scale == 'Fa#':
-            current_scale = 'Solb'
-
-        self.config.set('last_scale', current_scale)
+        self.exercise_model = ExerciseModel(self.trumpet_model, saved_history)
 
     def update_settings(self, new_settings):
         """Aggiorna le impostazioni (per i18n)"""
@@ -76,50 +49,12 @@ class MainController:
 
         if 'use_english_notation' in new_settings:
             self.use_english_notation = new_settings['use_english_notation']
-            # Aggiorna music_model
-            self.music_model.set_english_notation(self.use_english_notation)
 
-    def get_all_scales_display(self) -> list:
-        """Restituisce tutte le scale con nomi nella notazione corrente"""
-        return self.music_model.get_all_scales()
-    
-    def get_scale_display_name(self, scale_name: str = None) -> str:
-        """Restituisce il nome della scala nella notazione corrente"""
-        if scale_name is None:
-            return self.music_model.get_scale_display_name()
-        
-        # Gestisci il caso speciale Fa# -> Solb
-        if scale_name == 'Fa#':
-            scale_name = 'Solb'
-        
-        # Se scale_name è in italiano (per chiamate esterne), converti
-        if self.use_english_notation:
-            return self.music_model._convert_scale_to_english(scale_name)
-        return scale_name
+        if 'allow_alternate_fingerings' in new_settings:
+            self.allow_alternate_fingerings = new_settings['allow_alternate_fingerings']
 
-    def set_scale(self, scale_display: str) -> bool:
-        """Imposta la scala corrente dal nome display"""
-        # Gestisci il caso speciale: se l'utente seleziona Solb (display),
-        # internamente usiamo Fa# (che è la stessa scala)
-
-        # Converti dal nome display al nome interno
-        scale_internal = self.music_model.convert_scale_display_to_internal(scale_display)
-
-        success = self.music_model.set_scale(scale_internal)
-        if success:
-            info(f"Scala impostata: {scale_display}")
-            self.save_config()
-        else:
-            error(f"Impossibile impostare scala: {scale_display}")
-        return success
-    
-    def get_current_scale(self) -> str:
-        """Restituisce la scala corrente in notazione display"""
-        return self.music_model.get_scale_display_name()
-    
-    def get_scale_notes(self) -> list:
-        """Restituisce le note della scala corrente"""
-        return self.music_model.get_scale_notes()
+        if 'input_mode' in new_settings:
+            self.input_mode = new_settings['input_mode']
 
     def start_exercise(self, length: int = 10) -> list:
         sequence = self.exercise_model.generate_exercise(length)
@@ -136,24 +71,31 @@ class MainController:
         """Ottiene le statistiche della sessione corrente"""
         return self.exercise_model.get_session_stats()
 
-    def get_current_degree(self) -> Optional[int]:
-        """Ottiene il grado corrente"""
-        return self.exercise_model.get_current_degree()
-    
     def get_current_note(self) -> Optional[str]:
-        """Ottiene la nota corretta per il grado corrente"""
+        """Ottiene la nota corrente (formato interno, es. 'C4')"""
         return self.exercise_model.get_current_note()
-    
-    def check_answer(self, note: str) -> tuple:
-        """Verifica se la risposta è corretta"""
-        # Se stiamo usando notazione inglese, converti la nota del piano widget
-        # Il piano widget emette sempre note italiane ("Do", "Re", "Mi")
-        if self.use_english_notation:
-            # Converti la nota italiana in inglese per il confronto
-            note_english = self.music_model._convert_note_to_english(note)
-            return self.exercise_model.check_answer(note_english)
-        else:
-            return self.exercise_model.check_answer(note)
+
+    def get_current_note_display(self) -> Optional[str]:
+        """Ottiene la nota corrente in formato di visualizzazione"""
+        note = self.exercise_model.get_current_note()
+        if note is None:
+            return None
+        return self.trumpet_model.note_to_display(note, self.use_english_notation)
+
+    def get_current_fingering(self) -> Optional[Tuple[int, ...]]:
+        """Ottiene la diteggiatura corretta per la nota corrente"""
+        return self.exercise_model.get_current_fingering()
+
+    def get_current_fingering_display(self) -> Optional[str]:
+        """Ottiene la diteggiatura corrente in formato stringa"""
+        fingering = self.exercise_model.get_current_fingering()
+        if fingering is None:
+            return None
+        return self.trumpet_model.fingering_to_string(fingering)
+
+    def check_answer(self, valves: Tuple[int, ...]) -> tuple:
+        """Verifica se la diteggiatura è corretta per la nota corrente"""
+        return self.exercise_model.check_answer(valves)
     
     def is_exercise_complete(self) -> bool:
         """Verifica se l'esercizio è completo"""
@@ -173,10 +115,10 @@ class MainController:
     
     def finish_exercise(self):
         """Termina l'esercizio e salva i risultati"""
-        result = self.exercise_model.finish_exercise(self.music_model.scale)
+        result = self.exercise_model.finish_exercise("trumpet")
         info(f"Esercizio completato - Punteggio: {result.score}/{result.total} ({result.percentage:.1f}%)")
         self.config.update_recent_exercise(
-            self.music_model.scale,
+            "trumpet",
             result.percentage
         )
         # Salva tutto lo storico aggiornato
@@ -185,7 +127,7 @@ class MainController:
     
     def reset_exercise(self):
         """Resetta l'esercizio corrente"""
-        self.exercise_model = ExerciseModel(self.music_model)
+        self.exercise_model = ExerciseModel(self.trumpet_model)
     
     def get_exercise_sequence(self) -> list:
         """Ottiene la sequenza completa dell'esercizio"""

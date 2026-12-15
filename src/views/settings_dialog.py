@@ -78,6 +78,22 @@ class SettingsDialog(QDialog):
         self.alternate_group.setLayout(alternate_layout)
         general_layout.addWidget(self.alternate_group)
 
+        # Modalità di input
+        self.input_mode_group = QGroupBox()
+        input_mode_layout = QVBoxLayout()
+        self.input_mode_btn_group = QButtonGroup(self)
+        self.input_keyboard_radio = QRadioButton()
+        self.input_mouse_radio = QRadioButton()
+        self.input_both_radio = QRadioButton()
+        self.input_mode_btn_group.addButton(self.input_keyboard_radio)
+        self.input_mode_btn_group.addButton(self.input_mouse_radio)
+        self.input_mode_btn_group.addButton(self.input_both_radio)
+        input_mode_layout.addWidget(self.input_keyboard_radio)
+        input_mode_layout.addWidget(self.input_mouse_radio)
+        input_mode_layout.addWidget(self.input_both_radio)
+        self.input_mode_group.setLayout(input_mode_layout)
+        general_layout.addWidget(self.input_mode_group)
+
         general_layout.addStretch()
         self.tabs.addTab(general_tab, "")  # Il titolo sarà impostato dal translation manager
 
@@ -176,6 +192,12 @@ class SettingsDialog(QDialog):
         tm.register_widget(self.allow_alternate_check, "trumpet.alternate_fingering", "text")
         tm.register_widget(self.alternate_group, "trumpet.alternate_fingering", "title")
 
+        # Input mode
+        tm.register_widget(self.input_mode_group, "settings.input_mode", "title")
+        tm.register_widget(self.input_keyboard_radio, "settings.input_keyboard", "text")
+        tm.register_widget(self.input_mouse_radio, "settings.input_mouse", "text")
+        tm.register_widget(self.input_both_radio, "settings.input_both", "text")
+
         # Pulsanti
         tm.register_widget(self.save_button, "app.save", "text")
         tm.register_widget(self.cancel_button, "app.cancel", "text")
@@ -221,14 +243,31 @@ class SettingsDialog(QDialog):
         allow_alternate = self.config.get('allow_alternate_fingerings', True)
         self.allow_alternate_check.setChecked(allow_alternate)
 
+        # Modalità di input
+        input_mode = self.config.get('input_mode', 'keyboard')
+        if input_mode == 'mouse':
+            self.input_mouse_radio.setChecked(True)
+        elif input_mode == 'both':
+            self.input_both_radio.setChecked(True)
+        else:
+            self.input_keyboard_radio.setChecked(True)
+
     def save_settings(self):
         """Salva le impostazioni"""
+        if self.input_mouse_radio.isChecked():
+            input_mode = 'mouse'
+        elif self.input_both_radio.isChecked():
+            input_mode = 'both'
+        else:
+            input_mode = 'keyboard'
+
         self.new_settings = {
             'language': self.lang_combo.currentData(),
             'use_english_notation': self.english_notation_radio.isChecked(),
             'show_hints': self.show_hints_check.isChecked(),
             'sound_enabled': self.sound_enabled_check.isChecked(),
             'allow_alternate_fingerings': self.allow_alternate_check.isChecked(),
+            'input_mode': input_mode,
         }
 
         # Aggiorna la configurazione
