@@ -523,7 +523,7 @@ class MainWindow(QMainWindow):
         self.open_button.setChecked(False)
         self._update_valve_state_display()
 
-    def _submit_valves(self, valves: Tuple[int, ...]):
+    def _submit_valves(self, valves: tuple[int, ...]):
         """Verifica la risposta con la combinazione di valvole data"""
         if not self.controller.get_current_note():
             self.feedback_label.setText(self.tr("ui.start_exercise_first"))
