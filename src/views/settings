@@ -1,0 +1,166 @@
+"""
+Dialogo delle impostazioni
+"""
+from PyQt6.QtWidgets import (
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
+    QComboBox, QPushButton, QGroupBox, QRadioButton,
+    QButtonGroup, QTabWidget, QWidget, QCheckBox
+)
+from PyQt6.QtCore import Qt
+
+class SettingsDialog(QDialog):
+    """Dialogo per le impostazioni dell'app"""
+    
+    def __init__(self, config, parent=None):
+        super().__init__(parent)
+        self.config = config
+        self.init_ui()
+        self.load_settings()
+        
+    def init_ui(self):
+        """Inizializza l'interfaccia"""
+        self.setWindowTitle("Impostazioni")
+        self.setMinimumWidth(400)
+        
+        layout = QVBoxLayout(self)
+        
+        # Tab widget per organizzare le impostazioni
+        self.tabs = QTabWidget()
+        
+        # Tab: Lingua e notazione
+        general_tab = QWidget()
+        general_layout = QVBoxLayout(general_tab)
+        
+        # Lingua
+        lang_group = QGroupBox("Lingua")
+        lang_layout = QVBoxLayout()
+        
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItem("Italiano", "it")
+        self.lang_combo.addItem("English", "en")
+        self.lang_combo.addItem("Русский", "ru")
+        
+        lang_layout.addWidget(QLabel("Seleziona lingua:"))
+        lang_layout.addWidget(self.lang_combo)
+        lang_group.setLayout(lang_layout)
+        general_layout.addWidget(lang_group)
+        
+        # Notazione musicale
+        notation_group = QGroupBox("Notazione musicale")
+        notation_layout = QVBoxLayout()
+        
+        self.notation_group = QButtonGroup(self)
+        self.italian_notation_radio = QRadioButton("Italiana (Do, Re, Mi)")
+        self.english_notation_radio = QRadioButton("Anglosassone (C, D, E)")
+        
+        self.notation_group.addButton(self.italian_notation_radio)
+        self.notation_group.addButton(self.english_notation_radio)
+        
+        notation_layout.addWidget(self.italian_notation_radio)
+        notation_layout.addWidget(self.english_notation_radio)
+        notation_group.setLayout(notation_layout)
+        general_layout.addWidget(notation_group)
+        
+        general_layout.addStretch()
+        self.tabs.addTab(general_tab, "Generale")
+        
+        # Tab: Esercizio
+        exercise_tab = QWidget()
+        exercise_layout = QVBoxLayout(exercise_tab)
+        
+        # Lunghezza esercizio
+        length_group = QGroupBox("Esercizio")
+        length_layout = QVBoxLayout()
+        
+        length_layout.addWidget(QLabel("Lunghezza predefinita esercizio:"))
+        # Questo può essere un QSpinBox se vuoi modificarlo qui
+        default_length = self.config.get('exercise_length', 10)
+        length_label = QLabel(f"{default_length} note")
+        length_label.setStyleSheet("font-weight: bold;")
+        length_layout.addWidget(length_label)
+        
+        length_group.setLayout(length_layout)
+        exercise_layout.addWidget(length_group)
+        
+        # Suggerimenti
+        hints_group = QGroupBox("Suggerimenti")
+        hints_layout = QVBoxLayout()
+        
+        self.show_hints_check = QCheckBox("Mostra suggerimenti durante l'esercizio")
+        hints_layout.addWidget(self.show_hints_check)
+        
+        hints_group.setLayout(hints_layout)
+        exercise_layout.addWidget(hints_group)
+        
+        exercise_layout.addStretch()
+        self.tabs.addTab(exercise_tab, "Esercizio")
+        
+        # Tab: Audio
+        audio_tab = QWidget()
+        audio_layout = QVBoxLayout(audio_tab)
+        
+        sound_group = QGroupBox("Audio")
+        sound_layout = QVBoxLayout()
+        
+        self.sound_enabled_check = QCheckBox("Abilita suoni")
+        sound_layout.addWidget(self.sound_enabled_check)
+        
+        sound_group.setLayout(sound_layout)
+        audio_layout.addWidget(sound_group)
+        
+        audio_layout.addStretch()
+        self.tabs.addTab(audio_tab, "Audio")
+        
+        layout.addWidget(self.tabs)
+        
+        # Pulsanti
+        button_layout = QHBoxLayout()
+        self.save_button = QPushButton("Salva")
+        self.cancel_button = QPushButton("Annulla")
+        
+        self.save_button.clicked.connect(self.save_settings)
+        self.cancel_button.clicked.connect(self.reject)
+        
+        button_layout.addStretch()
+        button_layout.addWidget(self.save_button)
+        button_layout.addWidget(self.cancel_button)
+        
+        layout.addLayout(button_layout)
+    
+    def load_settings(self):
+        """Carica le impostazioni correnti"""
+        # Lingua
+        current_lang = self.config.get('language', 'it')
+        index = self.lang_combo.findData(current_lang)
+        if index >= 0:
+            self.lang_combo.setCurrentIndex(index)
+        
+        # Notazione
+        use_english = self.config.get('use_english_notation', False)
+        if use_english:
+            self.english_notation_radio.setChecked(True)
+        else:
+            self.italian_notation_radio.setChecked(True)
+        
+        # Suggerimenti
+        show_hints = self.config.get('show_hints', True)
+        self.show_hints_check.setChecked(show_hints)
+        
+        # Audio
+        sound_enabled = self.config.get('sound_enabled', True)
+        self.sound_enabled_check.setChecked(sound_enabled)
+    
+    def save_settings(self):
+        """Salva le impostazioni"""
+        new_settings = {
+            'language': self.lang_combo.currentData(),
+            'use_english_notation': self.english_notation_radio.isChecked(),
+            'show_hints': self.show_hints_check.isChecked(),
+            'sound_enabled': self.sound_enabled_check.isChecked()
+        }
+        
+        # Aggiorna la configurazione
+        for key, value in new_settings.items():
+            self.config.set(key, value)
+        
+        self.accept()

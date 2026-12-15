@@ -1,0 +1,22 @@
+I've just started a new aider session. Please analyze the project structure and help me identify the most important files to add to the context for effective pair programming.
+
+ Here's what I need you to do:
+
+0. **Project Type Identification**: Look at the project structure, file types, and key files to determine what kind of project this is (web app, library, data science, etc.)
+
+1. **Previous Session Review**: Check if there are any key decisions from previous sessions that we should maintain consistency with
+
+2. **File Recommendations**: Suggest 10-15 of the most important files to add to the context, prioritizing:
+   - Core application logic
+   - Configuration files
+    - Key data models or schemas
+   - Main entry points
+    - Recent changes or active development areas
+
+3. **Specific Commands**: Provide exact `/add` commands I can use to load these files
+
+4. **Starting Point**: We need to continue the development of a new feature. This feature has been developed in a separate project where I have a rag system based on the query of the official remote DeepSeek server, using the DeepSeek api key of a paied account. In a previous aider session I have already started to merge this feature in the present project, also using the material that has been copied from the other project, which is all saved in the ./remote_rag/ subfolder of this project, including the 'summary_for_integration.md' file (summary of all the information needed to merge that project into this one), all the key files and the integration readme.
+We need to continue working at the integration of this new feature (remote DeepSeek api) as an additional option of this present project.
+
+Please be specific and actionable in your recommendations. I'll wait for your analysis before proceeding.
+
