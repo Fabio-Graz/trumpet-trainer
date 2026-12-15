@@ -32,7 +32,9 @@
     "input_both": "Entrambi",
     "note_range": "Range note",
     "note_range_min": "Nota più bassa:",
-    "note_range_max": "Nota più alta:"
+    "note_range_max": "Nota più alta:",
+    "accidentals": "Note alterate",
+    "include_accidentals": "Includi diesis/bemolle (Do#, Re#, Fa#, Sol#, La#)"
   },
   "ui": {
     "exercise_control": "Controllo Esercizio",

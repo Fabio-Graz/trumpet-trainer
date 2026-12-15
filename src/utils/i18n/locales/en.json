@@ -32,7 +32,9 @@
     "input_both": "Both",
     "note_range": "Note Range",
     "note_range_min": "Lowest note:",
-    "note_range_max": "Highest note:"
+    "note_range_max": "Highest note:",
+    "accidentals": "Accidentals",
+    "include_accidentals": "Include sharps/flats (C#, D#, F#, G#, A#)"
   },
   "ui": {
     "exercise_control": "Exercise Control",

@@ -38,6 +38,7 @@ class MainController:
         # Range note configurato
         self.note_range_min = self.config.get('note_range_min', 'C4')
         self.note_range_max = self.config.get('note_range_max', 'C6')
+        self.include_accidentals = self.config.get('include_accidentals', False)
 
     def update_settings(self, new_settings):
         """Aggiorna le impostazioni (per i18n)"""
@@ -66,10 +67,14 @@ class MainController:
         if 'note_range_max' in new_settings:
             self.note_range_max = new_settings['note_range_max']
 
+        if 'include_accidentals' in new_settings:
+            self.include_accidentals = new_settings['include_accidentals']
+
     def get_allowed_notes(self) -> list:
         """Restituisce le note consentite in base al range configurato"""
         return self.trumpet_model.get_notes_in_range(
-            self.note_range_min, self.note_range_max
+            self.note_range_min, self.note_range_max,
+            include_accidentals=self.include_accidentals
         )
 
     def start_exercise(self, length: int = 10) -> list:

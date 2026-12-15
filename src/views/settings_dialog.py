@@ -141,6 +141,14 @@ class SettingsDialog(QDialog):
         self.note_range_group.setLayout(note_range_layout)
         exercise_layout.addWidget(self.note_range_group)
 
+        # Note alterate (diesis/bemolle)
+        self.accidentals_group = QGroupBox()
+        accidentals_layout = QVBoxLayout()
+        self.include_accidentals_check = QCheckBox()
+        accidentals_layout.addWidget(self.include_accidentals_check)
+        self.accidentals_group.setLayout(accidentals_layout)
+        exercise_layout.addWidget(self.accidentals_group)
+
         # Suggerimenti
         self.hints_group = QGroupBox()  # Senza testo iniziale
         hints_layout = QVBoxLayout()
@@ -201,6 +209,8 @@ class SettingsDialog(QDialog):
         tm.register_widget(self.notation_group, "settings.notation_settings", "title")
         tm.register_widget(self.length_group, "settings.title", "title")  # "Esercizio"
         tm.register_widget(self.note_range_group, "settings.note_range", "title")
+        tm.register_widget(self.accidentals_group, "settings.accidentals", "title")
+        tm.register_widget(self.include_accidentals_check, "settings.include_accidentals", "text")
         tm.register_widget(self.hints_group, "settings.title", "title")  # "Suggerimenti"
         tm.register_widget(self.sound_group, "settings.audio_settings", "title")
 
@@ -293,6 +303,10 @@ class SettingsDialog(QDialog):
         if idx >= 0:
             self.note_range_max_combo.setCurrentIndex(idx)
 
+        # Note alterate
+        include_accidentals = self.config.get('include_accidentals', False)
+        self.include_accidentals_check.setChecked(include_accidentals)
+
     def _populate_note_range_combos(self):
         """Popola i combo min/max con tutte le note disponibili"""
         # Ottieni il trumpet_model dal parent (se disponibile)
@@ -331,6 +345,7 @@ class SettingsDialog(QDialog):
             'input_mode': input_mode,
             'note_range_min': self.note_range_min_combo.currentData(),
             'note_range_max': self.note_range_max_combo.currentData(),
+            'include_accidentals': self.include_accidentals_check.isChecked(),
         }
 
         # Aggiorna la configurazione

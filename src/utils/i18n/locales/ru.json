@@ -32,7 +32,9 @@
     "input_both": "Оба",
     "note_range": "Диапазон нот",
     "note_range_min": "Самая низкая нота:",
-    "note_range_max": "Самая высокая нота:"
+    "note_range_max": "Самая высокая нота:",
+    "accidentals": "Альтерированные ноты",
+    "include_accidentals": "Включить диезы/бемоли (C#, D#, F#, G#, A#)"
   },
   "ui": {
     "exercise_control": "Управление упражнением",
