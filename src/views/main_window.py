@@ -564,6 +564,9 @@ class MainWindow(QMainWindow):
 
         if self.controller.is_exercise_complete():
             info("Esercizio completato, attesa 2 secondi prima di nuova sequenza")
+            # In modalità 'staff', rivela la sequenza con i nomi al termine
+            if self.controller.note_display_mode == 'staff':
+                self._reveal_sequence_with_names()
             QTimer.singleShot(2000, self._generate_new_sequence)
 
     def _update_valve_state_display(self):
@@ -575,6 +578,41 @@ class MainWindow(QMainWindow):
         else:
             state = "—"
         self.valve_state_label.setText(state)
+
+    def _reveal_sequence_with_names(self):
+        """Rivela la sequenza con i nomi delle note (usato in modalità 'staff' al termine)"""
+        sequence = self.controller.get_exercise_sequence()
+        answers = self.controller.get_answers()
+        if not sequence:
+            return
+
+        seq_parts = []
+        for i, note in enumerate(sequence):
+            note_display = self.controller.trumpet_model.note_to_display(
+                note, self.controller.use_english_notation
+            )
+            if i < len(answers) and answers[i] is True:
+                seq_parts.append(f'<span style="color: #51CF66;">{note_display}</span>')
+            elif i < len(answers) and answers[i] is False:
+                seq_parts.append(f'<span style="color: #FF6B6B;">{note_display}</span>')
+            else:
+                seq_parts.append(f'<span style="color: #868E96;">{note_display}</span>')
+
+        base_msg = self.controller.tr('ui.sequence', 'Sequenza: {sequence}')
+        joined = " ".join(seq_parts)
+        if '{sequence}' in base_msg:
+            seq_text = base_msg.replace('{sequence}', joined)
+        elif '--' in base_msg:
+            seq_text = base_msg.replace('--', '').strip()
+            if seq_text.endswith(':'):
+                seq_text = seq_text + " " + joined
+            else:
+                seq_text = seq_text + ": " + joined
+        else:
+            seq_text = base_msg + " " + joined
+
+        self.sequence_label.setText(seq_text)
+        self.sequence_label.setTextFormat(Qt.TextFormat.RichText)
 
     # ------------------------------------------------------------------
     # Eventi tastiera
@@ -711,27 +749,32 @@ class MainWindow(QMainWindow):
             self.score_label.setText(self.tr("ui.correct"))
 
         if sequence:
+            # In modalità 'staff' (senza nomi), mostra pallini colorati invece dei nomi
+            hide_names = (mode == 'staff')
             seq_parts = []
             for i, note in enumerate(sequence):
-                note_display = self.controller.trumpet_model.note_to_display(
-                    note, self.controller.use_english_notation
-                )
+                if hide_names:
+                    symbol = "●"
+                else:
+                    symbol = self.controller.trumpet_model.note_to_display(
+                        note, self.controller.use_english_notation
+                    )
 
                 # Applica stili in base allo stato
                 if i < len(answers) and answers[i] is not None:
                     # Nota già risposta
                     if answers[i] is True:  # Corretto
-                        seq_parts.append(f'<span style="color: #51CF66;">{note_display}</span>')
+                        seq_parts.append(f'<span style="color: #51CF66;">{symbol}</span>')
                     elif answers[i] is False:  # Sbagliato
-                        seq_parts.append(f'<span style="color: #FF6B6B;">{note_display}</span>')
+                        seq_parts.append(f'<span style="color: #FF6B6B;">{symbol}</span>')
                     else:
-                        seq_parts.append(f'<span style="color: #868E96;">{note_display}</span>')
+                        seq_parts.append(f'<span style="color: #868E96;">{symbol}</span>')
                 elif i == self.controller.get_current_position():
                     # Nota corrente (da indovinare)
-                    seq_parts.append(f'<span style="font-weight: bold; color: #339AF0;">{note_display}</span>')
+                    seq_parts.append(f'<span style="font-weight: bold; color: #339AF0;">{symbol}</span>')
                 else:
                     # Nota futura (non ancora raggiunta)
-                    seq_parts.append(f'<span style="color: #868E96;">{note_display}</span>')
+                    seq_parts.append(f'<span style="color: #868E96;">{symbol}</span>')
 
             # Soluzione robusta: gestisci sia il placeholder che il caso "--"
             base_msg = self.controller.tr('ui.sequence', 'Sequenza: {sequence}')
