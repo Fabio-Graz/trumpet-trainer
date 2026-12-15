@@ -50,6 +50,31 @@ class TrumpetModel:
         """Restituisce tutte le note disponibili"""
         return list(self.fingerings.keys())
 
+    def get_notes_in_range(self, min_note: Optional[str] = None, max_note: Optional[str] = None) -> List[str]:
+        """Restituisce le note comprese tra min_note e max_note (incluse).
+
+        Se min_note o max_note sono None o non validi, il limite corrispondente
+        viene ignorato. L'ordine è quello di TRUMPET_FINGERINGS (dal grave all'acuto).
+        """
+        all_notes = self.get_all_notes()
+        if not all_notes:
+            return []
+
+        # Trova gli indici di min e max; se non trovati, ignora il limite
+        start_idx = 0
+        end_idx = len(all_notes) - 1
+
+        if min_note in all_notes:
+            start_idx = all_notes.index(min_note)
+        if max_note in all_notes:
+            end_idx = all_notes.index(max_note)
+
+        # Se l'ordine è invertito, inverti i limiti
+        if start_idx > end_idx:
+            start_idx, end_idx = end_idx, start_idx
+
+        return all_notes[start_idx:end_idx + 1]
+
     def get_fingering(self, note: str) -> Optional[Tuple[int, ...]]:
         """Restituisce la diteggiatura primaria per una nota"""
         return self.fingerings.get(note)

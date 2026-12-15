@@ -29,7 +29,10 @@
     "input_mode": "Input Mode",
     "input_keyboard": "Keyboard (J/K/L + Space)",
     "input_mouse": "Mouse (valve buttons)",
-    "input_both": "Both"
+    "input_both": "Both",
+    "note_range": "Note Range",
+    "note_range_min": "Lowest note:",
+    "note_range_max": "Highest note:"
   },
   "ui": {
     "exercise_control": "Exercise Control",

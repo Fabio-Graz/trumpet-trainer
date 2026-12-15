@@ -29,7 +29,10 @@
     "input_mode": "Режим ввода",
     "input_keyboard": "Клавиатура (J/K/L + Пробел)",
     "input_mouse": "Мышь (кнопки клапанов)",
-    "input_both": "Оба"
+    "input_both": "Оба",
+    "note_range": "Диапазон нот",
+    "note_range_min": "Самая низкая нота:",
+    "note_range_max": "Самая высокая нота:"
   },
   "ui": {
     "exercise_control": "Управление упражнением",

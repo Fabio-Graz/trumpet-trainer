@@ -116,6 +116,31 @@ class SettingsDialog(QDialog):
         self.length_group.setLayout(length_layout)
         exercise_layout.addWidget(self.length_group)
 
+        # Range note
+        self.note_range_group = QGroupBox()
+        note_range_layout = QVBoxLayout()
+
+        # Nota minima
+        min_row = QHBoxLayout()
+        self.note_range_min_label = QLabel()
+        self.note_range_min_combo = QComboBox()
+        min_row.addWidget(self.note_range_min_label)
+        min_row.addWidget(self.note_range_min_combo)
+        min_row.addStretch()
+        note_range_layout.addLayout(min_row)
+
+        # Nota massima
+        max_row = QHBoxLayout()
+        self.note_range_max_label = QLabel()
+        self.note_range_max_combo = QComboBox()
+        max_row.addWidget(self.note_range_max_label)
+        max_row.addWidget(self.note_range_max_combo)
+        max_row.addStretch()
+        note_range_layout.addLayout(max_row)
+
+        self.note_range_group.setLayout(note_range_layout)
+        exercise_layout.addWidget(self.note_range_group)
+
         # Suggerimenti
         self.hints_group = QGroupBox()  # Senza testo iniziale
         hints_layout = QVBoxLayout()
@@ -175,8 +200,13 @@ class SettingsDialog(QDialog):
         tm.register_widget(self.lang_group, "settings.language_settings", "title")
         tm.register_widget(self.notation_group, "settings.notation_settings", "title")
         tm.register_widget(self.length_group, "settings.title", "title")  # "Esercizio"
+        tm.register_widget(self.note_range_group, "settings.note_range", "title")
         tm.register_widget(self.hints_group, "settings.title", "title")  # "Suggerimenti"
         tm.register_widget(self.sound_group, "settings.audio_settings", "title")
+
+        # Note range labels
+        tm.register_widget(self.note_range_min_label, "settings.note_range_min", "text")
+        tm.register_widget(self.note_range_max_label, "settings.note_range_max", "text")
 
         # Label
         tm.register_widget(self.lang_label, "app.language", "text")
@@ -252,6 +282,37 @@ class SettingsDialog(QDialog):
         else:
             self.input_keyboard_radio.setChecked(True)
 
+        # Range note: popola i combo con tutte le note disponibili
+        self._populate_note_range_combos()
+        min_note = self.config.get('note_range_min', 'C4')
+        max_note = self.config.get('note_range_max', 'C6')
+        idx = self.note_range_min_combo.findData(min_note)
+        if idx >= 0:
+            self.note_range_min_combo.setCurrentIndex(idx)
+        idx = self.note_range_max_combo.findData(max_note)
+        if idx >= 0:
+            self.note_range_max_combo.setCurrentIndex(idx)
+
+    def _populate_note_range_combos(self):
+        """Popola i combo min/max con tutte le note disponibili"""
+        # Ottieni il trumpet_model dal parent (se disponibile)
+        trumpet_model = None
+        if self.parent and hasattr(self.parent, 'controller'):
+            trumpet_model = self.parent.controller.trumpet_model
+
+        if trumpet_model is None:
+            return
+
+        use_english = self.config.get('use_english_notation', False)
+        all_notes = trumpet_model.get_all_notes()
+
+        self.note_range_min_combo.clear()
+        self.note_range_max_combo.clear()
+        for note in all_notes:
+            display = trumpet_model.note_to_display(note, use_english)
+            self.note_range_min_combo.addItem(display, note)
+            self.note_range_max_combo.addItem(display, note)
+
     def save_settings(self):
         """Salva le impostazioni"""
         if self.input_mouse_radio.isChecked():
@@ -268,6 +329,8 @@ class SettingsDialog(QDialog):
             'sound_enabled': self.sound_enabled_check.isChecked(),
             'allow_alternate_fingerings': self.allow_alternate_check.isChecked(),
             'input_mode': input_mode,
+            'note_range_min': self.note_range_min_combo.currentData(),
+            'note_range_max': self.note_range_max_combo.currentData(),
         }
 
         # Aggiorna la configurazione

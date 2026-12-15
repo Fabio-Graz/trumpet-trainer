@@ -21,6 +21,8 @@ class Config:
             'use_english_notation': False,  # True = C,D,E; False = Do,Re,Mi
             'allow_alternate_fingerings': True,  # Accetta diteggiature alternative
             'input_mode': 'keyboard',  # 'keyboard', 'mouse', 'both'
+            'note_range_min': 'C4',  # Nota minima negli esercizi
+            'note_range_max': 'C6',  # Nota massima negli esercizi
         }
         self.config = self.load_config()
     
@@ -34,7 +36,7 @@ class Config:
         try:
             with open(self.config_file, 'r', encoding='utf-8') as f:
                 loaded = json.load(f)
-                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings', 'input_mode']:
+                for key in ['language', 'use_english_notation', 'allow_alternate_fingerings', 'input_mode', 'note_range_min', 'note_range_max']:
                     if key not in loaded:
                         loaded[key] = self.default_config[key]
                 return loaded

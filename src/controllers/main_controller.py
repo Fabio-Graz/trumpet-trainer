@@ -35,6 +35,10 @@ class MainController:
 
         self.exercise_model = ExerciseModel(self.trumpet_model, saved_history)
 
+        # Range note configurato
+        self.note_range_min = self.config.get('note_range_min', 'C4')
+        self.note_range_max = self.config.get('note_range_max', 'C6')
+
     def update_settings(self, new_settings):
         """Aggiorna le impostazioni (per i18n)"""
         if 'language' in new_settings:
@@ -56,14 +60,28 @@ class MainController:
         if 'input_mode' in new_settings:
             self.input_mode = new_settings['input_mode']
 
+        if 'note_range_min' in new_settings:
+            self.note_range_min = new_settings['note_range_min']
+
+        if 'note_range_max' in new_settings:
+            self.note_range_max = new_settings['note_range_max']
+
+    def get_allowed_notes(self) -> list:
+        """Restituisce le note consentite in base al range configurato"""
+        return self.trumpet_model.get_notes_in_range(
+            self.note_range_min, self.note_range_max
+        )
+
     def start_exercise(self, length: int = 10) -> list:
-        sequence = self.exercise_model.generate_exercise(length)
+        allowed = self.get_allowed_notes()
+        sequence = self.exercise_model.generate_exercise(length, allowed)
         debug(f"Esercizio avviato - Lunghezza: {length}, Sequenza: {sequence}")
         return sequence
 
     def continue_exercise(self, length: int = 10) -> list:
         """Continua con una nuova sequenza mantenendo le statistiche della sessione"""
-        sequence = self.exercise_model.continue_exercise(length)
+        allowed = self.get_allowed_notes()
+        sequence = self.exercise_model.continue_exercise(length, allowed)
         debug(f"Esercizio continuato - Nuova sequenza: {sequence}")
         return sequence
 

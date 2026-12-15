@@ -29,7 +29,10 @@
     "input_mode": "Modalità di input",
     "input_keyboard": "Tastiera (J/K/L + Spazio)",
     "input_mouse": "Mouse (pulsanti valvole)",
-    "input_both": "Entrambi"
+    "input_both": "Entrambi",
+    "note_range": "Range note",
+    "note_range_min": "Nota più bassa:",
+    "note_range_max": "Nota più alta:"
   },
   "ui": {
     "exercise_control": "Controllo Esercizio",

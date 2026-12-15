@@ -31,12 +31,17 @@ class ExerciseModel:
         self.results_history: List[ExerciseResult] = initial_history or []
         self.answers: List[Optional[bool]] = []  # True=corretto, False=sbagliato, None=non risposto
 
-    def generate_exercise(self, length: int = 10) -> list:
-        """Genera una sequenza casuale di note senza ripetizioni consecutive"""
+    def generate_exercise(self, length: int = 10, allowed_notes: Optional[List[str]] = None) -> list:
+        """Genera una sequenza casuale di note senza ripetizioni consecutive
+
+        Args:
+            length: Lunghezza della sequenza
+            allowed_notes: Lista opzionale di note consentite. Se None, usa tutte le note.
+        """
         self.exercise_length = length
         self.current_exercise = []
 
-        all_notes = self.trumpet_model.get_all_notes()
+        all_notes = allowed_notes if allowed_notes else self.trumpet_model.get_all_notes()
         if not all_notes:
             return []
 
@@ -60,12 +65,13 @@ class ExerciseModel:
 
         return self.current_exercise.copy()
 
-    def continue_exercise(self, length: int = 10) -> list:
+    def continue_exercise(self, length: int = 10, allowed_notes: Optional[List[str]] = None) -> list:
         """
         Genera una nuova sequenza mantenendo le statistiche della sessione
 
         Args:
             length: Lunghezza della nuova sequenza
+            allowed_notes: Lista opzionale di note consentite
 
         Returns:
             Lista con la nuova sequenza di note
@@ -85,7 +91,7 @@ class ExerciseModel:
             self.results_history.append(result)
 
         # Genera nuova sequenza
-        return self.generate_exercise(length)
+        return self.generate_exercise(length, allowed_notes)
 
     def get_current_note(self) -> Optional[str]:
         """Ottiene la nota corrente"""
