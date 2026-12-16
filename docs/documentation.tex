@@ -1,0 +1,488 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={Trumpet Trainer Documentation},
+    pdfauthor={Trumpet Trainer Project}
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red!70!black},
+    showstringspaces=false
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Trumpet Trainer}
+\lhead{Documentation}
+\cfoot{\thepage}
+
+\title{\textbf{Trumpet Trainer}\\[0.5em]
+\large Technical Documentation}
+\author{Trumpet Trainer Project}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Overview}
+% ============================================================
+
+\textbf{Trumpet Trainer} is a desktop application written in Python with a
+PyQt6 graphical interface. It is designed to help trumpet players memorize
+the fingerings of notes across the instrument's range.
+
+The application presents the user with a random sequence of notes. For each
+note, the user must enter the correct valve combination (valves 1, 2, 3, or
+``open''). The application provides immediate visual feedback, tracks the
+score, and stores the exercise history.
+
+The project is a derivative of the \emph{Scale Trainer} project by
+\texttt{@graziosov}, adapted from scale-degree memorization to trumpet
+fingering memorization.
+
+% ============================================================
+\section{Functional Description}
+% ============================================================
+
+\subsection{Core Concepts}
+
+\begin{itemize}
+    \item \textbf{Note}: a musical note identified by its name and octave
+          (e.g.\ \texttt{C4}, \texttt{F\#5}). The internal range is
+          \texttt{C4}--\texttt{C6}.
+    \item \textbf{Fingering}: a set of valves (subset of $\{1,2,3\}$) that
+          produces a given note. The empty set means ``open'' (no valves
+          pressed).
+    \item \textbf{Alternate fingering}: some notes have more than one valid
+          fingering (e.g.\ \texttt{E4} can be played with valves $1+2$ or
+          with valve $3$). The application accepts any valid fingering.
+    \item \textbf{Exercise}: a random sequence of notes of configurable
+          length. The user answers each note in turn.
+    \item \textbf{Session}: a continuous series of exercises. When an
+          exercise is completed, a new sequence is generated automatically
+          after a short delay.
+\end{itemize}
+
+\subsection{User Interface}
+
+The main window is organized into the following sections:
+
+\begin{enumerate}
+    \item \textbf{Exercise Control}: buttons to start a new exercise, stop
+          the current session, and open the history window; a spin box to
+          set the exercise length.
+    \item \textbf{Current Exercise}: displays the current note (as text,
+          on a staff, or both, depending on the display mode), a progress
+          bar, and the sequence of notes with color-coded progress.
+    \item \textbf{Score}: shows the current score as
+          \texttt{correct/total (percentage)}.
+    \item \textbf{Valve Controls}: clickable buttons for valves 1, 2, 3 and
+          ``open'' (0), a label showing the currently pressed valves, and a
+          keyboard hint.
+    \item \textbf{Feedback}: a label showing the result of the last answer.
+\end{enumerate}
+
+\subsection{Input Modes}
+
+The user can answer using either the keyboard or the mouse:
+
+\begin{itemize}
+    \item \textbf{Keyboard}: press \texttt{J} for valve 1, \texttt{K} for
+          valve 2, \texttt{L} for valve 3, and \texttt{Space} for ``open''.
+          Multiple keys can be held simultaneously to form a chord. The
+          answer is submitted on key release, after a short debounce
+          (80\,ms) so that chords are captured correctly.
+    \item \textbf{Mouse}: click the valve buttons. The answer is submitted
+          after the same debounce.
+\end{itemize}
+
+\subsection{Display Modes}
+
+The note can be displayed in three ways, configurable in the settings:
+
+\begin{itemize}
+    \item \textbf{Text only}: the note name (e.g.\ ``Do'', ``C'').
+    \item \textbf{Staff only}: the note drawn on a treble staff, with
+          ledger lines and accidentals as needed. In this mode, the
+          sequence label shows colored dots instead of note names, so the
+          user cannot cheat by reading the names. The full sequence with
+          names is revealed when the exercise completes.
+    \item \textbf{Both}: text and staff together.
+\end{itemize}
+
+\subsection{Settings}
+
+The settings dialog (accessible from the menu or the toolbar) allows the
+user to configure:
+
+\begin{itemize}
+    \item \textbf{Language}: Italian, English, Russian.
+    \item \textbf{Notation}: Italian (Do, Re, Mi) or English (C, D, E).
+    \item \textbf{Alternate fingerings}: whether alternate fingerings are
+          accepted.
+    \item \textbf{Input mode}: keyboard, mouse, or both.
+    \item \textbf{Note range}: lowest and highest note in the exercise
+          (default \texttt{C4}--\texttt{C6}).
+    \item \textbf{Accidentals}: whether sharps/flats appear in the
+          sequences.
+    \item \textbf{Note display mode}: text, staff, or both.
+    \item \textbf{Hints} and \textbf{Audio}.
+\end{itemize}
+
+% ============================================================
+\section{Architecture}
+% ============================================================
+
+The application follows a Model-View-Controller (MVC) pattern, with an
+additional utilities layer.
+
+\subsection{Directory Structure}
+
+\begin{lstlisting}
+trumpet-trainer/
+|-- src/
+|   |-- main.py                  # Entry point
+|   |-- models/
+|   |   |-- trumpet_model.py     # Note -> fingering mapping
+|   |   `-- exercise_model.py    # Exercise generation and scoring
+|   |-- views/
+|   |   |-- main_window.py       # Main window
+|   |   |-- staff_widget.py      # Staff rendering widget
+|   |   |-- settings_dialog.py   # Settings dialog
+|   |   `-- history_window.py    # History window
+|   |-- controllers/
+|   |   `-- main_controller.py   # Coordinates models and views
+|   `-- utils/
+|       |-- config.py            # Configuration persistence
+|       |-- constants.py         # Constants
+|       |-- logger.py            # Logging
+|       `-- i18n/
+|           |-- translator.py
+|           |-- translation_manager.py
+|           `-- locales/
+|               |-- en.json
+|               |-- it.json
+|               `-- ru.json
+|-- packaging/
+|   `-- build.py                 # PyInstaller build script
+|-- requirements.txt
+`-- README.md
+\end{lstlisting}
+
+\subsection{Models}
+
+\subsubsection{TrumpetModel}
+
+\texttt{TrumpetModel} (\texttt{src/models/trumpet\_model.py}) is the
+authoritative source of note-to-fingering mappings. It exposes:
+
+\begin{itemize}
+    \item \texttt{get\_all\_notes()}: returns all available notes.
+    \item \texttt{get\_notes\_in\_range(min, max, include\_accidentals)}:
+          returns the notes within a range, optionally excluding accidentals.
+    \item \texttt{get\_fingering(note)}: returns the primary fingering.
+    \item \texttt{get\_alternate\_fingerings(note)}: returns alternate
+          fingerings.
+    \item \texttt{is\_correct\_fingering(note, valves)}: validates a
+          fingering (primary or alternate).
+    \item \texttt{fingering\_to\_string(valves)}: formats a fingering for
+          display.
+    \item \texttt{note\_to\_display(note, use\_english)}: converts a note to
+          the display notation.
+\end{itemize}
+
+The mappings are stored in two module-level dictionaries:
+\texttt{TRUMPET\_FINGERINGS} (primary) and
+\texttt{TRUMPET\_ALTERNATE\_FINGERINGS} (alternates).
+
+\subsubsection{ExerciseModel}
+
+\texttt{ExerciseModel} (\texttt{src/models/exercise\_model.py}) manages the
+lifecycle of an exercise:
+
+\begin{itemize}
+    \item \texttt{generate\_exercise(length, allowed\_notes)}: creates a new
+          random sequence without consecutive repetitions.
+    \item \texttt{continue\_exercise(length, allowed\_notes)}: saves the
+          current result and generates a new sequence.
+    \item \texttt{get\_current\_note()}: returns the note to answer.
+    \item \texttt{check\_answer(valves)}: validates the answer, updates the
+          score, and advances the position.
+    \item \texttt{is\_complete()}: whether all notes have been answered.
+    \item \texttt{finish\_exercise()}: produces an \texttt{ExerciseResult}
+          and appends it to the history.
+\end{itemize}
+
+\texttt{ExerciseResult} is a dataclass storing the score, total attempts,
+percentage, duration, timestamp, sequence, and answers. It is serialized to
+JSON by \texttt{Config}.
+
+\subsection{Views}
+
+\subsubsection{MainWindow}
+
+\texttt{MainWindow} (\texttt{src/views/main\_window.py}) is the main
+window. It:
+
+\begin{itemize}
+    \item Builds the UI (control, exercise, score, valve, feedback groups).
+    \item Registers widgets with the \texttt{TranslationManager} for
+          dynamic translation.
+    \item Handles keyboard events (\texttt{keyPressEvent},
+          \texttt{keyReleaseEvent}) and mouse clicks on valve buttons.
+    \item Uses a \texttt{QTimer} for the submit debounce.
+    \item Updates the display via \texttt{update\_display()}.
+\end{itemize}
+
+\subsubsection{StaffWidget}
+
+\texttt{StaffWidget} (\texttt{src/views/staff\_widget.py}) is a custom
+\texttt{QWidget} that draws a treble staff and a note using
+\texttt{QPainter}. The vertical position of each note is defined in the
+\texttt{NOTE\_TO\_STAFF\_POSITION} dictionary. Ledger lines are drawn
+automatically for notes outside the staff.
+
+\subsubsection{SettingsDialog}
+
+\texttt{SettingsDialog} (\texttt{src/views/settings\_dialog.py}) is a
+\texttt{QDialog} with three tabs (General, Exercise, Audio). It loads the
+current settings, lets the user modify them, and saves them on accept. It
+notifies the controller via \texttt{update\_settings()}.
+
+\subsection{Controller}
+
+\texttt{MainController} (\texttt{src/controllers/main\_controller.py})
+coordinates the models and views. It:
+
+\begin{itemize}
+    \item Loads the configuration and initializes the translator and
+          translation manager.
+    \item Instantiates \texttt{TrumpetModel} and \texttt{ExerciseModel}.
+    \item Exposes high-level methods to the view:
+          \texttt{start\_exercise}, \texttt{continue\_exercise},
+          \texttt{check\_answer}, \texttt{get\_current\_note},
+          \texttt{get\_current\_note\_display},
+          \texttt{get\_current\_fingering\_display}, etc.
+    \item Applies the configured note range and accidentals setting when
+          generating exercises.
+    \item Persists the exercise history via \texttt{Config}.
+\end{itemize}
+
+\subsection{Utilities}
+
+\subsubsection{Config}
+
+\texttt{Config} (\texttt{src/utils/config.py}) persists the application
+configuration to \texttt{\textasciitilde/.trumpet-trainer/config.json}. It
+provides \texttt{get}, \texttt{set}, \texttt{update\_settings}, and
+history-related methods. Missing keys are filled with defaults on load.
+
+\subsubsection{i18n}
+
+The internationalization system consists of:
+
+\begin{itemize}
+    \item \texttt{Translator}: loads JSON locale files and provides
+          \texttt{tr(key, default)}.
+    \item \texttt{TranslationManager}: a \texttt{QObject} that registers
+          widgets with a translation key and a property name, and updates
+          them when the language changes.
+\end{itemize}
+
+\subsubsection{Logger}
+
+\texttt{ScaleTrainerLogger} (\texttt{src/utils/logger.py}) is a singleton
+logger with file and console handlers. Module-level functions
+(\texttt{info}, \texttt{debug}, \texttt{error}, etc.) are provided for
+convenience.
+
+% ============================================================
+\section{Maintenance}
+% ============================================================
+
+\subsection{Running the Application}
+
+\begin{lstlisting}[language=bash]
+python -m src.main
+\end{lstlisting}
+
+The \texttt{-m} flag is required so that the \texttt{src} package is
+importable.
+
+\subsection{Configuration File}
+
+The configuration is stored at
+\texttt{\textasciitilde/.trumpet-trainer/config.json}. It contains all
+user preferences and the exercise history. Deleting the file resets the
+application to defaults.
+
+\subsection{Logging}
+
+Logs are written to the console and to a rotating file. The log level can
+be configured via \texttt{setup\_logging()}.
+
+\subsection{Building Distributables}
+
+The \texttt{packaging/build.py} script uses PyInstaller to produce a
+standalone executable for the current platform:
+
+\begin{lstlisting}[language=bash]
+python packaging/build.py
+\end{lstlisting}
+
+Platform-specific scripts (\texttt{build\_macos.sh},
+\texttt{build\_linux.sh}) are also provided.
+
+\subsection{Common Tasks}
+
+\paragraph{Adding a new setting.}
+\begin{enumerate}
+    \item Add the default value to \texttt{Config.default\_config}.
+    \item Add the key to the migration list in \texttt{Config.load\_config}.
+    \item Read the value in \texttt{MainController.\_\_init\_\_}.
+    \item Handle the key in \texttt{MainController.update\_settings}.
+    \item Add the corresponding widget to \texttt{SettingsDialog}, register
+          it with the \texttt{TranslationManager}, load it in
+          \texttt{load\_settings}, and save it in \texttt{save\_settings}.
+    \item Add the translation keys to all locale files.
+\end{enumerate}
+
+\paragraph{Adding a new language.}
+\begin{enumerate}
+    \item Create a new JSON file in \texttt{src/utils/i18n/locales/} with
+          the same keys as the existing files.
+    \item Add the language to the combo box in \texttt{SettingsDialog}.
+\end{enumerate}
+
+% ============================================================
+\section{Expanding the Application}
+% ============================================================
+
+\subsection{Adding Notes or Fingerings}
+
+Edit \texttt{TRUMPET\_FINGERINGS} in
+\texttt{src/models/trumpet\_model.py}. If the new notes fall outside the
+current \texttt{C4}--\texttt{C6} range, also add entries to
+\texttt{NOTE\_TO\_STAFF\_POSITION} in
+\texttt{src/views/staff\_widget.py} so they render correctly on the staff.
+
+\subsection{Adding Alternate Fingerings}
+
+Edit \texttt{TRUMPET\_ALTERNATE\_FINGERINGS} in
+\texttt{src/models/trumpet\_model.py}. The validation logic in
+\texttt{is\_correct\_fingering} already accepts any listed alternate.
+
+\subsection{Adding a New Exercise Type}
+
+\begin{enumerate}
+    \item Create a new model in \texttt{src/models/} that exposes a similar
+          interface to \texttt{ExerciseModel} (generate, check, finish).
+    \item Add a controller method to instantiate and drive it.
+    \item Add a view (or extend \texttt{MainWindow}) to present it.
+\end{enumerate}
+
+\subsection{Adding a New Input Method}
+
+The input handling is centralized in \texttt{MainWindow}. To add a new
+method (e.g.\ MIDI input):
+
+\begin{enumerate}
+    \item Add a new handler that produces a valve tuple.
+    \item Call \texttt{\_submit\_valves(valves)} with the result.
+    \item Optionally add a new value to the \texttt{input\_mode} setting.
+\end{enumerate}
+
+\subsection{Adding a New Display Mode}
+
+\begin{enumerate}
+    \item Add a new value to the \texttt{note\_display\_mode} setting.
+    \item Add a new radio button in \texttt{SettingsDialog}.
+    \item Update \texttt{MainWindow.update\_display} to handle the new mode.
+\end{enumerate}
+
+\subsection{Extending the Staff Widget}
+
+The staff rendering is intentionally simple. To improve it:
+
+\begin{itemize}
+    \item Replace the Unicode treble clef with a vector path for better
+          rendering across fonts.
+    \item Add support for flats (\texttt{b}) in addition to sharps.
+    \item Add support for key signatures.
+    \item Add support for multiple notes (chords) on the same staff.
+\end{itemize}
+
+% ============================================================
+\section{Appendix: Keyboard Shortcuts}
+% ============================================================
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Key & Action \\
+\midrule
+\texttt{J} & Valve 1 \\
+\texttt{K} & Valve 2 \\
+\texttt{L} & Valve 3 \\
+\texttt{Space} & Open (no valves) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Multiple keys can be held simultaneously to form a chord. The answer is
+submitted on key release after an 80\,ms debounce.
+
+% ============================================================
+\section{Appendix: Configuration Keys}
+% ============================================================
+
+\begin{center}
+\begin{longtable}{lll}
+\toprule
+Key & Default & Description \\
+\midrule
+\endhead
+\texttt{exercise\_length} & 10 & Number of notes per exercise \\
+\texttt{show\_hints} & true & Show hints \\
+\texttt{sound\_enabled} & true & Enable sounds \\
+\texttt{theme} & light & UI theme \\
+\texttt{language} & it & UI language \\
+\texttt{use\_english\_notation} & false & Use C/D/E instead of Do/Re/Mi \\
+\texttt{allow\_alternate\_fingerings} & true & Accept alternate fingerings \\
+\texttt{input\_mode} & keyboard & keyboard, mouse, or both \\
+\texttt{note\_range\_min} & C4 & Lowest note \\
+\texttt{note\_range\_max} & C6 & Highest note \\
+\texttt{include\_accidentals} & false & Include sharps/flats \\
+\texttt{note\_display\_mode} & both & text, staff, or both \\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\end{document}
