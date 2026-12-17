@@ -2,13 +2,14 @@
 Finestra per visualizzare lo storico degli esercizi
 """
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QTableWidget, QTableWidgetItem,
-    QHeaderView, QMessageBox, QScrollArea, QTextEdit
+    QHeaderView, QMessageBox, QScrollArea, QTextEdit, QDialog
 )
 from PyQt6.QtCore import Qt, pyqtSlot
 from PyQt6.QtGui import QFont, QColor
 from src.models.exercise_model import ExerciseResult
+from src.views.reaction_chart_widget import ReactionChartWidget
 from src.utils.constants import *
 
 class HistoryWindow(QMainWindow):
@@ -70,21 +71,27 @@ class HistoryWindow(QMainWindow):
         
         # Pulsanti
         button_layout = QHBoxLayout()
-        
+
+        self.chart_button = QPushButton("Grafico tempi di reazione")
+        self.chart_button.clicked.connect(self.show_reaction_chart)
+        self.chart_button.setFont(QFont('Arial', 12))
+        self.chart_button.setFixedHeight(40)
+
         self.close_button = QPushButton("Chiudi")
         self.close_button.clicked.connect(self.close)
         self.close_button.setFont(QFont('Arial', 12))
         self.close_button.setFixedHeight(40)
-        
+
         self.clear_button = QPushButton("Pulisci Storico")
         self.clear_button.clicked.connect(self.clear_history)
         self.clear_button.setFont(QFont('Arial', 12))
         self.clear_button.setFixedHeight(40)
-        
+
         button_layout.addWidget(self.clear_button)
+        button_layout.addWidget(self.chart_button)
         button_layout.addStretch()
         button_layout.addWidget(self.close_button)
-        
+
         main_layout.addLayout(button_layout)
         
     def load_history(self):
@@ -190,13 +197,50 @@ class HistoryWindow(QMainWindow):
     
     @pyqtSlot()
     def show_details(self, result: ExerciseResult):
-        """Mostra i dettagli di un esercizio"""
+        """Mostra i dettagli di un esercizio, inclusi i tempi di reazione per nota"""
+        # Costruisci la tabella dei tempi di reazione per nota
+        reaction_html = ""
+        if result.reaction_times:
+            rows = []
+            for i, note in enumerate(result.sequence):
+                note_display = self.controller.trumpet_model.note_to_display(
+                    note, self.controller.use_english_notation
+                )
+                rt = result.reaction_times[i] if i < len(result.reaction_times) else None
+                answer = result.answers[i] if i < len(result.answers) else None
+                if answer is True:
+                    color = "#51CF66"
+                    mark = "✓"
+                elif answer is False:
+                    color = "#FF6B6B"
+                    mark = "✗"
+                else:
+                    color = "#868E96"
+                    mark = "—"
+                rt_str = f"{rt:.2f}s" if rt is not None else "—"
+                rows.append(
+                    f'<tr>'
+                    f'<td style="padding:2px 8px; color:{color}; font-weight:bold;">{mark}</td>'
+                    f'<td style="padding:2px 8px;">{note_display}</td>'
+                    f'<td style="padding:2px 8px; text-align:right;">{rt_str}</td>'
+                    f'</tr>'
+                )
+            reaction_html = (
+                '<p><b>Tempi di reazione per nota:</b></p>'
+                '<table style="border-collapse:collapse;">'
+                '<tr><th></th><th style="padding:2px 8px;">Nota</th>'
+                '<th style="padding:2px 8px;">Tempo</th></tr>'
+                + "".join(rows) +
+                '</table>'
+            )
+
         details_text = f"""
         <h3>Dettagli Esercizio</h3>
         <p><b>Data:</b> {result.timestamp.strftime("%d/%m/%Y %H:%M:%S")}</p>
         <p><b>Sequenza:</b> {self._format_sequence(result.sequence, result.answers)}</p>
         <p><b>Punteggio:</b> {result.score}/{result.total} ({result.percentage:.1f}%)</p>
         <p><b>Tempo impiegato:</b> {result.duration:.1f} secondi</p>
+        {reaction_html}
         """
 
         dialog = QMessageBox(self)
@@ -204,4 +248,49 @@ class HistoryWindow(QMainWindow):
         dialog.setTextFormat(Qt.TextFormat.RichText)
         dialog.setText(details_text)
         dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
+        dialog.exec()
+
+    @pyqtSlot()
+    def show_reaction_chart(self):
+        """Mostra il grafico a barre dei tempi di reazione per nota"""
+        stats = self.controller.exercise_model.get_reaction_stats_by_note()
+        if not stats:
+            QMessageBox.information(
+                self, "Grafico tempi di reazione",
+                "Nessun dato di tempo di reazione disponibile.\n"
+                "Completa almeno un esercizio per vedere il grafico."
+            )
+            return
+
+        # Ordine delle note: usa l'ordine del trumpet_model filtrato alle note con dati
+        all_notes = self.controller.trumpet_model.get_all_notes()
+        note_order = [n for n in all_notes if n in stats]
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Tempi di reazione per nota")
+        dialog.resize(700, 500)
+        layout = QVBoxLayout(dialog)
+
+        title = QLabel("Tempi di reazione per nota (media e totale)")
+        title.setFont(QFont('Arial', 14, QFont.Weight.Bold))
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(title)
+
+        chart = ReactionChartWidget()
+        chart.set_data(
+            stats, note_order,
+            self.controller.trumpet_model,
+            self.controller.use_english_notation
+        )
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(chart)
+        layout.addWidget(scroll)
+
+        close_btn = QPushButton("Chiudi")
+        close_btn.clicked.connect(dialog.accept)
+        close_btn.setFixedHeight(36)
+        layout.addWidget(close_btn)
+
         dialog.exec()

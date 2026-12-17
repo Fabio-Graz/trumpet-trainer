@@ -95,7 +95,8 @@ class Config:
                 'timestamp': result.timestamp.isoformat(),
                 'scale': result.scale,
                 'sequence': result.sequence,
-                'answers': result.answers
+                'answers': result.answers,
+                'reaction_times': result.reaction_times
             })
         
         self.config['exercise_history'] = history_data
@@ -116,7 +117,8 @@ class Config:
                 timestamp=datetime.fromisoformat(data['timestamp']),
                 scale=data['scale'],
                 sequence=data['sequence'],
-                answers=data['answers']
+                answers=data['answers'],
+                reaction_times=data.get('reaction_times')  # backward-compat
             )
             history.append(result)
         

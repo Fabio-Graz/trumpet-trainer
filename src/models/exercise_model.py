@@ -18,6 +18,7 @@ class ExerciseResult:
     scale: str  # (legacy) — per compatibilità con storico salvato
     sequence: List[str]  # Sequenza di note (es. ['C4', 'E4', ...])
     answers: List[Optional[bool]]  # Risposte (True=corretto, False=sbagliato)
+    reaction_times: List[Optional[float]] = None  # Tempo di reazione per nota (secondi)
 
 
 class ExerciseModel:
@@ -30,6 +31,8 @@ class ExerciseModel:
         self.start_time: Optional[datetime] = None
         self.results_history: List[ExerciseResult] = initial_history or []
         self.answers: List[Optional[bool]] = []  # True=corretto, False=sbagliato, None=non risposto
+        self.reaction_times: List[Optional[float]] = []  # Tempo di reazione per nota (secondi)
+        self._note_start_time: Optional[datetime] = None  # Momento in cui la nota corrente è stata mostrata
 
     def generate_exercise(self, length: int = 10, allowed_notes: Optional[List[str]] = None) -> list:
         """Genera una sequenza casuale di note senza ripetizioni consecutive
@@ -62,6 +65,8 @@ class ExerciseModel:
         self.total_attempts = 0
         self.start_time = datetime.now()
         self.answers = [None] * length
+        self.reaction_times = [None] * length
+        self._note_start_time = datetime.now()
 
         return self.current_exercise.copy()
 
@@ -86,7 +91,8 @@ class ExerciseModel:
                 timestamp=datetime.now(),
                 scale="trumpet",  # legacy field
                 sequence=self.current_exercise.copy(),
-                answers=self.answers.copy()
+                answers=self.answers.copy(),
+                reaction_times=self.reaction_times.copy()
             )
             self.results_history.append(result)
 
@@ -114,14 +120,22 @@ class ExerciseModel:
         if correct_note is None:
             return False, None
 
+        # Registra il tempo di reazione per questa nota
+        if self._note_start_time is not None:
+            reaction = (datetime.now() - self._note_start_time).total_seconds()
+            if self.current_position < len(self.reaction_times):
+                self.reaction_times[self.current_position] = reaction
+
         if self.trumpet_model.is_correct_fingering(correct_note, valves):
             self.score += 1
             self.answers[self.current_position] = True
             self.current_position += 1
+            self._note_start_time = datetime.now()  # Reset per la prossima nota
             return True, correct_note
         else:
             self.answers[self.current_position] = False
             self.current_position += 1
+            self._note_start_time = datetime.now()  # Reset per la prossima nota
             return False, correct_note
 
     def is_complete(self) -> bool:
@@ -155,7 +169,8 @@ class ExerciseModel:
             timestamp=datetime.now(),
             scale=scale,
             sequence=self.current_exercise.copy(),
-            answers=self.answers.copy()
+            answers=self.answers.copy(),
+            reaction_times=self.reaction_times.copy()
         )
 
         self.results_history.append(result)
@@ -172,6 +187,31 @@ class ExerciseModel:
     def get_answers(self) -> List[Optional[bool]]:
         """Ottiene la lista delle risposte"""
         return self.answers.copy()
+
+    def get_reaction_stats_by_note(self) -> dict:
+        """Aggrega i tempi di reazione per nota su tutto lo storico.
+
+        Returns:
+            Dizionario {note: {'count': int, 'total': float, 'average': float}}
+            Solo per le note che hanno almeno una reazione registrata.
+        """
+        stats: dict = {}
+        for result in self.results_history:
+            if not result.reaction_times:
+                continue
+            for i, note in enumerate(result.sequence):
+                if i >= len(result.reaction_times):
+                    continue
+                rt = result.reaction_times[i]
+                if rt is None:
+                    continue
+                if note not in stats:
+                    stats[note] = {'count': 0, 'total': 0.0, 'average': 0.0}
+                stats[note]['count'] += 1
+                stats[note]['total'] += rt
+        for note, s in stats.items():
+            s['average'] = s['total'] / s['count'] if s['count'] > 0 else 0.0
+        return stats
 
     def get_session_stats(self) -> dict:
         """
