@@ -106,32 +106,60 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
                                    double x, double staff_top, double line_gap,
                                    const Gdk::RGBA& color)
 {
-    // Draw the treble clef as a vector path instead of relying on the
-    // Unicode glyph U+1D11E (𝄞), which is only present in a few fonts
-    // (Bravura, Noto Music, FreeSerif, Symbola). Drawing it ourselves
-    // guarantees it renders identically on every system.
+    // Try to render the Unicode treble clef (U+1D11E, 𝄞) using the
+    // "Noto Music" font. If the glyph is not available (font missing or
+    // doesn't contain the codepoint), fall back to a hand-drawn vector
+    // path so the clef is always visible.
     //
+    // The glyph is drawn via Pango (which gtkmm exposes through
+    // Pango::Cairo) so that font fallback works correctly. We measure the
+    // glyph first: if its width is zero, the font doesn't have it.
+
+    cr->save();
+    cr->set_source_rgba(color.get_red(), color.get_green(),
+                        color.get_blue(), color.get_alpha());
+
+    // Build a Pango layout for the treble clef glyph.
+    auto layout = Pango::Cairo::create_layout(cr);
+    Pango::FontDescription font_desc("Noto Music");
+    font_desc.set_absolute_size(line_gap * 4.0 * PANGO_SCALE);
+    layout->set_font_description(font_desc);
+    layout->set_text("\U0001D11E");
+
+    // Measure the glyph. If the font doesn't have it, Pango will render
+    // a "tofu" box (or nothing) — we detect that by checking the width.
+    int text_width = 0;
+    int text_height = 0;
+    layout->get_pixel_size(text_width, text_height);
+
+    // Position: the clef's vertical center is the G4 line
+    // (second line from the bottom = staff_top + 3 * line_gap).
+    const double clef_x = x;
+    const double clef_y = staff_top + line_gap * 3.0 - text_height / 2.0;
+
+    if (text_width > 0 && text_height > 0) {
+        // Glyph is available — draw it.
+        cr->move_to(clef_x, clef_y);
+        Pango::Cairo::show_layout(cr, layout);
+        cr->restore();
+        return;
+    }
+
+    // --- Fallback: hand-drawn vector path ---
     // The clef is built from a few Bezier curves that approximate the
     // classic "G" spiral: a large lower loop, a vertical stem, and a
     // small upper curl. Coordinates are relative to (x, staff_top) and
     // scaled by line_gap so the clef fits the staff height.
 
-    cr->save();
-    cr->set_source_rgba(color.get_red(), color.get_green(),
-                        color.get_blue(), color.get_alpha());
     cr->set_line_width(line_gap * 0.18);
     cr->set_line_cap(Cairo::Context::LineCap::ROUND);
     cr->set_line_join(Cairo::Context::LineJoin::ROUND);
 
-    // Reference point: the clef's vertical center is the G4 line
-    // (second line from the bottom = staff_top + 3 * line_gap).
     const double cx = x + line_gap * 1.2;
     const double cy = staff_top + line_gap * 3.0;
     const double s = line_gap;  // scale unit
 
     // --- Lower loop (the big spiral around the G line) ---
-    // Starts at the bottom of the loop, sweeps left, up, right, and
-    // back down to close the spiral.
     cr->move_to(cx + 0.1 * s, cy + 1.6 * s);
     cr->curve_to(cx - 1.4 * s, cy + 1.6 * s,
                  cx - 1.6 * s, cy - 0.2 * s,
