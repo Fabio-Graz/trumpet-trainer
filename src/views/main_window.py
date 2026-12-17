@@ -420,7 +420,10 @@ class MainWindow(QMainWindow):
 
         self.stop_button.setEnabled(True)
         self._waiting_for_start = False
-        self.feedback_label.setText(self.tr("ui.session_started"))
+        if self.controller.auto_start:
+            self.feedback_label.setText(self.tr("ui.session_started_auto"))
+        else:
+            self.feedback_label.setText(self.tr("ui.session_started_manual"))
         self.feedback_label.setStyleSheet("color: blue;")
 
         self.setFocus()
