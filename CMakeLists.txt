@@ -47,6 +47,7 @@ add_library(trumpet_core STATIC
     cpp/src/models/trumpet_model.cpp
     cpp/src/models/exercise_model.cpp
     cpp/src/utils/config.cpp
+    cpp/src/utils/i18n/translator.cpp
     cpp/src/controllers/main_controller.cpp
 )
 
@@ -95,6 +96,7 @@ add_executable(trumpet_tests
     cpp/tests/test_exercise_model.cpp
     cpp/tests/test_config.cpp
     cpp/tests/test_main_controller.cpp
+    cpp/tests/test_translator.cpp
 )
 
 target_link_libraries(trumpet_tests
@@ -105,3 +107,28 @@ target_link_libraries(trumpet_tests
 
 include(GoogleTest)
 gtest_discover_tests(trumpet_tests)
+
+# ---- Locale files ----------------------------------------------------------
+# Copy the locale JSON files next to the executable so the Translator can
+# find them at runtime. We prefer cpp/resources/locales/ if it exists,
+# otherwise fall back to the Python source tree (src/utils/i18n/locales/).
+
+set(LOCALES_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/cpp/resources/locales")
+if(NOT EXISTS "${LOCALES_SOURCE_DIR}")
+    set(LOCALES_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/utils/i18n/locales")
+endif()
+
+if(EXISTS "${LOCALES_SOURCE_DIR}")
+    file(GLOB LOCALE_FILES "${LOCALES_SOURCE_DIR}/*.json")
+    foreach(locale_file ${LOCALE_FILES})
+        get_filename_component(locale_name "${locale_file}" NAME)
+        configure_file(
+            "${locale_file}"
+            "${CMAKE_CURRENT_BINARY_DIR}/locales/${locale_name}"
+            COPYONLY
+        )
+    endforeach()
+    message(STATUS "Locales copied from: ${LOCALES_SOURCE_DIR}")
+else()
+    message(WARNING "No locales directory found — i18n will fall back to keys")
+endif()
