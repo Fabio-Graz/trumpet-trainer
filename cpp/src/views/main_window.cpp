@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <iostream>
 
+#include "views/settings_dialog.hpp"
+
 namespace trumpet {
 
 namespace {
@@ -55,6 +57,7 @@ MainWindow::MainWindow()
         GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 
     build_ui();
+    build_menu_bar();
 
     // Keyboard input via EventControllerKey.
     key_controller_ = Gtk::EventControllerKey::create();
@@ -307,12 +310,20 @@ void MainWindow::on_show_history()
 
 void MainWindow::on_show_settings()
 {
-    // Settings dialog is deferred to the next step.
-    auto* dialog = new Gtk::MessageDialog(*this,
-        tr("ui.settings_action", "Settings"),
-        false, Gtk::MessageType::INFO, Gtk::ButtonsType::OK, true);
-    dialog->set_secondary_text("Settings dialog not yet implemented in the C++ port.");
-    dialog->signal_response().connect([dialog](int) { dialog->hide(); });
+    auto* dialog = new SettingsDialog(controller_);
+    dialog->set_transient_for(*this);
+    dialog->signal_save.connect([this, dialog](const nlohmann::json& new_settings) {
+        controller_.update_settings(new_settings);
+        // Refresh the UI to reflect the new settings.
+        update_display();
+        // Update the window title in case the language changed.
+        set_title(get_translated_title());
+        dialog->hide();
+    });
+    dialog->signal_close_request().connect([dialog]() {
+        dialog->hide();
+        return true;
+    }, false);
     dialog->show();
 }
 
@@ -327,6 +338,52 @@ void MainWindow::on_show_about()
         "C++/gtkmm port of the Python/PyQt6 version.");
     dialog->signal_response().connect([dialog](int) { dialog->hide(); });
     dialog->show();
+}
+
+void MainWindow::build_menu_bar()
+{
+    // GTK4: use a Gtk::PopoverMenu attached to a MenuButton in a HeaderBar.
+    // We build the menu model with Gio::Menu and add it to a MenuButton.
+    auto menu = Gio::Menu::create();
+
+    // File menu.
+    auto file_section = Gio::Menu::create();
+    file_section->append(tr("ui.new_exercise", "New Exercise"), "win.new-exercise");
+    file_section->append(tr("ui.stop", "Stop"), "win.stop");
+    file_section->append(tr("ui.history", "History"), "win.history");
+    menu->append_submenu(tr("ui.file_menu", "File"), file_section);
+
+    // Tools menu.
+    auto tools_section = Gio::Menu::create();
+    tools_section->append(tr("ui.settings_action", "Settings"), "win.settings");
+    menu->append_submenu(tr("ui.settings_menu", "Tools"), tools_section);
+
+    // Help menu.
+    auto help_section = Gio::Menu::create();
+    help_section->append(tr("ui.about_action", "About"), "win.about");
+    menu->append_submenu(tr("ui.help_menu", "Help"), help_section);
+
+    // Register actions on the window.
+    auto add_action = [this](const std::string& name, std::function<void()> fn) {
+        auto action = Gio::SimpleAction::create(name);
+        action->signal_activate().connect([fn](const Glib::VariantBase&) { fn(); });
+        add_action(action);
+    };
+    add_action("new-exercise", [this]() { on_start_exercise(); });
+    add_action("stop", [this]() { on_stop_exercise(); });
+    add_action("history", [this]() { on_show_history(); });
+    add_action("settings", [this]() { on_show_settings(); });
+    add_action("about", [this]() { on_show_about(); });
+
+    // Header bar with the menu button.
+    auto* header = Gtk::make_managed<Gtk::HeaderBar>();
+    auto* menu_button = Gtk::make_managed<Gtk::MenuButton>();
+    menu_button->set_icon_name("open-menu-symbolic");
+    menu_button->set_menu_model(menu);
+    menu_button->set_tooltip_text(tr("ui.menu", "Menu"));
+    header->pack_end(*menu_button);
+
+    set_titlebar(*header);
 }
 
 void MainWindow::on_valve_button_toggled(int valve, bool active)

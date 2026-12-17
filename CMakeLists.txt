@@ -70,6 +70,7 @@ add_executable(trumpet-trainer
     cpp/src/main.cpp
     cpp/src/views/staff_widget.cpp
     cpp/src/views/main_window.cpp
+    cpp/src/views/settings_dialog.cpp
 )
 
 target_link_libraries(trumpet-trainer

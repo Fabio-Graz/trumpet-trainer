@@ -37,6 +37,9 @@ private:
     void on_show_settings();
     void on_show_about();
 
+    // ---- Menu bar ---------------------------------------------------------
+    void build_menu_bar();
+
     void on_valve_button_toggled(int valve, bool active);
     void on_open_button_toggled(bool active);
 
@@ -80,6 +83,7 @@ private:
 
     // ---- Widgets ----------------------------------------------------------
     Gtk::Box* main_box_ = nullptr;
+    Gtk::PopoverMenu* menu_popover_ = nullptr;
 
     // Control group.
     Gtk::Button* start_button_ = nullptr;
