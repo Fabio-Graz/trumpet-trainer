@@ -39,6 +39,9 @@ private:
     void save_settings();
     void populate_note_range_combos();
 
+    // ---- i18n -------------------------------------------------------------
+    void register_translatable_widgets();
+
     // ---- Helpers ----------------------------------------------------------
     std::string tr(const std::string& key, const std::string& default_value = "") const;
 
@@ -48,31 +51,43 @@ private:
     Gtk::Notebook* notebook_ = nullptr;
 
     // General tab.
+    Gtk::Frame* lang_frame_ = nullptr;
     Gtk::DropDown* lang_dropdown_ = nullptr;
     Glib::RefPtr<Gtk::StringList> lang_model_;
+    Gtk::Frame* notation_frame_ = nullptr;
     Gtk::CheckButton* italian_notation_radio_ = nullptr;
     Gtk::CheckButton* english_notation_radio_ = nullptr;
+    Gtk::Frame* alternate_frame_ = nullptr;
     Gtk::CheckButton* allow_alternate_check_ = nullptr;
+    Gtk::Frame* input_frame_ = nullptr;
     Gtk::CheckButton* input_keyboard_radio_ = nullptr;
     Gtk::CheckButton* input_mouse_radio_ = nullptr;
     Gtk::CheckButton* input_both_radio_ = nullptr;
 
     // Exercise tab.
+    Gtk::Frame* range_frame_ = nullptr;
     Gtk::DropDown* note_range_min_dropdown_ = nullptr;
     Gtk::DropDown* note_range_max_dropdown_ = nullptr;
     Glib::RefPtr<Gtk::StringList> note_range_min_model_;
     Glib::RefPtr<Gtk::StringList> note_range_max_model_;
     std::vector<std::string> note_range_min_values_;  // internal note names
     std::vector<std::string> note_range_max_values_;
+    Gtk::Label* note_range_min_label_ = nullptr;
+    Gtk::Label* note_range_max_label_ = nullptr;
+    Gtk::Frame* accidentals_frame_ = nullptr;
     Gtk::CheckButton* include_accidentals_check_ = nullptr;
+    Gtk::Frame* display_frame_ = nullptr;
     Gtk::CheckButton* display_text_radio_ = nullptr;
     Gtk::CheckButton* display_staff_radio_ = nullptr;
     Gtk::CheckButton* display_both_radio_ = nullptr;
+    Gtk::Frame* auto_start_frame_ = nullptr;
     Gtk::CheckButton* auto_start_radio_ = nullptr;
     Gtk::CheckButton* manual_start_radio_ = nullptr;
+    Gtk::Frame* hints_frame_ = nullptr;
     Gtk::CheckButton* show_hints_check_ = nullptr;
 
     // Audio tab.
+    Gtk::Frame* sound_frame_ = nullptr;
     Gtk::CheckButton* sound_enabled_check_ = nullptr;
 
     // Buttons.

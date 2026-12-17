@@ -23,6 +23,8 @@ private:
     void on_clear_history();
     void on_show_reaction_chart();
     void on_show_details(const ExerciseResult& result);
+    void register_translatable_widgets();
+    void on_language_changed();
 
     std::string format_sequence(const std::vector<std::string>& sequence,
                                 const std::vector<std::optional<bool>>& answers) const;
@@ -30,8 +32,12 @@ private:
 
     MainController& controller_;
 
+    Gtk::Label* title_label_ = nullptr;
     Gtk::ListBox* list_box_ = nullptr;
     Gtk::Label* empty_label_ = nullptr;
+    Gtk::Button* clear_button_ = nullptr;
+    Gtk::Button* chart_button_ = nullptr;
+    Gtk::Button* close_button_ = nullptr;
 };
 
 } // namespace trumpet

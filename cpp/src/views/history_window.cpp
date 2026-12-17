@@ -33,6 +33,7 @@ HistoryWindow::HistoryWindow(MainController& controller)
 
     build_ui();
     load_history();
+    register_translatable_widgets();
 }
 
 void HistoryWindow::build_ui()
@@ -41,11 +42,11 @@ void HistoryWindow::build_ui()
     main_box->set_margin(20);
 
     // Title.
-    auto* title = Gtk::make_managed<Gtk::Label>();
-    title->set_markup("<span size=\"x-large\" weight=\"bold\">" +
-                      tr("ui.history", "History") + "</span>");
-    title->set_halign(Gtk::Align::CENTER);
-    main_box->append(*title);
+    title_label_ = Gtk::make_managed<Gtk::Label>();
+    title_label_->set_markup("<span size=\"x-large\" weight=\"bold\">" +
+                             tr("ui.history", "History") + "</span>");
+    title_label_->set_halign(Gtk::Align::CENTER);
+    main_box->append(*title_label_);
 
     // Scrolled list.
     auto* scrolled = Gtk::make_managed<Gtk::ScrolledWindow>();
@@ -68,26 +69,26 @@ void HistoryWindow::build_ui()
     // Button row.
     auto* button_row = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
 
-    auto* clear_button = Gtk::make_managed<Gtk::Button>(
+    clear_button_ = Gtk::make_managed<Gtk::Button>(
         tr("ui.clear_history", "Clear History"));
-    clear_button->signal_clicked().connect(
+    clear_button_->signal_clicked().connect(
         sigc::mem_fun(*this, &HistoryWindow::on_clear_history));
-    button_row->append(*clear_button);
+    button_row->append(*clear_button_);
 
-    auto* chart_button = Gtk::make_managed<Gtk::Button>(
+    chart_button_ = Gtk::make_managed<Gtk::Button>(
         tr("ui.reaction_chart", "Reaction Chart"));
-    chart_button->signal_clicked().connect(
+    chart_button_->signal_clicked().connect(
         sigc::mem_fun(*this, &HistoryWindow::on_show_reaction_chart));
-    button_row->append(*chart_button);
+    button_row->append(*chart_button_);
 
     auto* spacer = Gtk::make_managed<Gtk::Box>();
     spacer->set_hexpand(true);
     button_row->append(*spacer);
 
-    auto* close_button = Gtk::make_managed<Gtk::Button>(
+    close_button_ = Gtk::make_managed<Gtk::Button>(
         tr("ui.close", "Close"));
-    close_button->signal_clicked().connect([this]() { hide(); });
-    button_row->append(*close_button);
+    close_button_->signal_clicked().connect([this]() { hide(); });
+    button_row->append(*close_button_);
 
     main_box->append(*button_row);
 
@@ -314,6 +315,42 @@ std::string HistoryWindow::format_sequence(
                   note_display + "</span>";
     }
     return result;
+}
+
+void HistoryWindow::register_translatable_widgets()
+{
+    auto& tm = controller_.translation_manager();
+
+    auto reg_button = [&tm](Gtk::Button* button, const std::string& key) {
+        tm.register_widget(
+            reinterpret_cast<std::uintptr_t>(button),
+            key,
+            [button](const std::string& s) { button->set_label(s); });
+    };
+    auto reg_label = [&tm](Gtk::Label* label, const std::string& key) {
+        tm.register_widget(
+            reinterpret_cast<std::uintptr_t>(label),
+            key,
+            [label](const std::string& s) { label->set_text(s); });
+    };
+
+    reg_button(clear_button_, "ui.clear_history");
+    reg_button(chart_button_, "ui.reaction_chart");
+    reg_button(close_button_, "ui.close");
+    reg_label(empty_label_, "ui.no_history");
+
+    // Connect to the language-changed signal to update the title and
+    // reload the table (so note names and colors reflect the new language).
+    tm.signal_language_changed().connect(
+        sigc::mem_fun(*this, &HistoryWindow::on_language_changed));
+}
+
+void HistoryWindow::on_language_changed()
+{
+    set_title(tr("ui.history", "History") + " - Trumpet Trainer");
+    title_label_->set_markup("<span size=\"x-large\" weight=\"bold\">" +
+                             tr("ui.history", "History") + "</span>");
+    load_history();
 }
 
 std::string HistoryWindow::tr(const std::string& key, const std::string& default_value) const

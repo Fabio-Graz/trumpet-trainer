@@ -40,6 +40,10 @@ private:
     // ---- Menu bar ---------------------------------------------------------
     void build_menu_bar();
 
+    // ---- i18n -------------------------------------------------------------
+    void register_translatable_widgets();
+    void on_language_changed();
+
     void on_valve_button_toggled(int valve, bool active);
     void on_open_button_toggled(bool active);
 
@@ -92,15 +96,18 @@ private:
     Gtk::SpinButton* length_spin_ = nullptr;
 
     // Exercise group.
+    Gtk::Frame* exercise_frame_ = nullptr;
     Gtk::Label* note_label_ = nullptr;
     StaffWidget* staff_widget_ = nullptr;
     Gtk::ProgressBar* progress_bar_ = nullptr;
     Gtk::Label* sequence_label_ = nullptr;
 
     // Score group.
+    Gtk::Frame* score_frame_ = nullptr;
     Gtk::Label* score_label_ = nullptr;
 
     // Valve group.
+    Gtk::Frame* valve_frame_ = nullptr;
     std::map<int, Gtk::ToggleButton*> valve_buttons_;
     Gtk::ToggleButton* open_button_ = nullptr;
     Gtk::Label* valve_state_label_ = nullptr;

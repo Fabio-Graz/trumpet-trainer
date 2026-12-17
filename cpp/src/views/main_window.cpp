@@ -60,6 +60,10 @@ MainWindow::MainWindow()
     build_ui();
     build_menu_bar();
 
+    // Register translatable widgets with the TranslationManager so they
+    // update dynamically when the language changes.
+    register_translatable_widgets();
+
     // Keyboard input via EventControllerKey.
     key_controller_ = Gtk::EventControllerKey::create();
     key_controller_->set_propagation_phase(Gtk::PropagationPhase::CAPTURE);
@@ -143,6 +147,7 @@ Gtk::Box* MainWindow::build_exercise_group()
 {
     auto* group = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
     auto* frame = Gtk::make_managed<Gtk::Frame>(tr("ui.current_exercise", "Current Exercise"));
+    exercise_frame_ = frame;
     frame->set_child(*group);
 
     auto* inner = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 8);
@@ -175,6 +180,7 @@ Gtk::Box* MainWindow::build_score_group()
 {
     auto* group = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
     auto* frame = Gtk::make_managed<Gtk::Frame>(tr("ui.score", "Score"));
+    score_frame_ = frame;
     frame->set_child(*group);
 
     auto* row = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
@@ -194,6 +200,7 @@ Gtk::Box* MainWindow::build_valve_group()
 {
     auto* group = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
     auto* frame = Gtk::make_managed<Gtk::Frame>(tr("ui.valve_keyboard", "Valve Controls"));
+    valve_frame_ = frame;
     frame->set_child(*group);
 
     auto* inner = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 8);
@@ -387,6 +394,63 @@ void MainWindow::build_menu_bar()
     header->pack_end(*menu_button);
 
     set_titlebar(*header);
+}
+
+void MainWindow::register_translatable_widgets()
+{
+    auto& tm = controller_.translation_manager();
+
+    // Helper: register a widget with a callback that sets its label.
+    auto reg_label = [&tm](Gtk::Label* label, const std::string& key) {
+        tm.register_widget(
+            reinterpret_cast<std::uintptr_t>(label),
+            key,
+            [label](const std::string& s) { label->set_text(s); });
+    };
+    auto reg_button = [&tm](Gtk::Button* button, const std::string& key) {
+        tm.register_widget(
+            reinterpret_cast<std::uintptr_t>(button),
+            key,
+            [button](const std::string& s) { button->set_label(s); });
+    };
+    auto reg_frame = [&tm](Gtk::Frame* frame, const std::string& key) {
+        tm.register_widget(
+            reinterpret_cast<std::uintptr_t>(frame),
+            key,
+            [frame](const std::string& s) { frame->set_label(s); });
+    };
+
+    // Control group.
+    reg_button(start_button_, "ui.new_exercise");
+    reg_button(stop_button_, "ui.stop");
+    reg_button(history_button_, "ui.history");
+
+    // Exercise group.
+    reg_frame(exercise_frame_, "ui.current_exercise");
+    reg_frame(score_frame_, "ui.score");
+    reg_frame(valve_frame_, "ui.valve_keyboard");
+
+    // Score label is updated dynamically in update_display(), so we don't
+    // register it here — it would be overwritten on every language change.
+
+    // Valve group.
+    reg_label(keyboard_hint_label_, "ui.keyboard_hint");
+
+    // Feedback label is updated dynamically, so we don't register it.
+
+    // Connect to the language-changed signal to update the window title
+    // and menu bar (which can't be registered as simple widgets).
+    tm.signal_language_changed().connect(
+        sigc::mem_fun(*this, &MainWindow::on_language_changed));
+}
+
+void MainWindow::on_language_changed()
+{
+    set_title(get_translated_title());
+    // Rebuild the menu bar with the new translations.
+    build_menu_bar();
+    // Refresh the display (note label, sequence, etc. use tr()).
+    update_display();
 }
 
 void MainWindow::on_valve_button_toggled(int valve, bool active)
