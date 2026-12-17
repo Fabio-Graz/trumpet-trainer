@@ -2,6 +2,7 @@
 #include <iostream>
 
 #include "models/note.hpp"
+#include "views/staff_widget.hpp"
 
 int main(int argc, char* argv[])
 {
@@ -27,10 +28,20 @@ int main(int argc, char* argv[])
         win->set_title("Trumpet Trainer");
         win->set_default_size(950, 650);
 
+        // Vertical box: title label + staff widget.
+        auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+        box->set_margin(20);
+
         auto* label = Gtk::make_managed<Gtk::Label>(
-            "Trumpet Trainer — C++/gtkmm port\n(scaffolding)");
-        label->set_margin(20);
-        win->set_child(*label);
+            "Trumpet Trainer — C++/gtkmm port\n(staff widget demo)");
+        box->append(*label);
+
+        // Staff widget showing a sample note (E4 = bottom line).
+        auto* staff = Gtk::make_managed<trumpet::StaffWidget>();
+        staff->set_note("E4");
+        box->append(*staff);
+
+        win->set_child(*box);
 
         app->add_window(*win);
         win->present();

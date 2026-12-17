@@ -68,6 +68,7 @@ target_compile_options(trumpet_core PRIVATE
 
 add_executable(trumpet-trainer
     cpp/src/main.cpp
+    cpp/src/views/staff_widget.cpp
 )
 
 target_link_libraries(trumpet-trainer
