@@ -24,23 +24,26 @@ struct TempLocales {
         std::filesystem::create_directories(path);
 
         // Write a minimal Italian locale.
-        write("it.json", R"({
+        // Note: use a custom raw-string delimiter (JSON) because the JSON
+        // contains `)"` inside the percentage format string, which would
+        // prematurely terminate a plain R"(...)" literal.
+        write("it.json", R"JSON({
             "app": {"title": "Trumpet Trainer"},
             "ui": {
                 "note": "Nota:",
                 "correct": "Corrette: {score}/{total} ({percentage:.1f}%)",
                 "nested": {"deep": "Valore profondo"}
             }
-        })");
+        })JSON");
 
         // Write a minimal English locale.
-        write("en.json", R"({
+        write("en.json", R"JSON({
             "app": {"title": "Trumpet Trainer"},
             "ui": {
                 "note": "Note:",
                 "correct": "Correct: {score}/{total} ({percentage:.1f}%)"
             }
-        })");
+        })JSON");
     }
 
     ~TempLocales()
