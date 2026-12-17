@@ -312,13 +312,19 @@ TEST(MainControllerTest, ReactionStatsAfterExercise)
     }
 }
 
-TEST(MainControllerTest, TrPassthrough)
+TEST(MainControllerTest, TrUsesTranslator)
 {
     TempDir tmp;
     auto ctrl = make_controller(tmp);
-    // i18n is deferred — tr() returns the default if given, else the key.
-    EXPECT_EQ(ctrl.tr("ui.note", "Note:"), "Note:");
-    EXPECT_EQ(ctrl.tr("ui.note"), "ui.note");
+    // tr() delegates to the real Translator. The default language is "it",
+    // and the locale files are loaded from build/locales/ (copied by CMake
+    // from src/utils/i18n/locales/). So "ui.note" resolves to the Italian
+    // translation "Nota:".
+    EXPECT_EQ(ctrl.tr("ui.note", "Note:"), "Nota:");
+    EXPECT_EQ(ctrl.tr("ui.note"), "Nota:");
+    // A missing key falls back to the default (or the key itself).
+    EXPECT_EQ(ctrl.tr("ui.nonexistent_key", "fallback"), "fallback");
+    EXPECT_EQ(ctrl.tr("ui.nonexistent_key"), "ui.nonexistent_key");
 }
 
 TEST(MainControllerTest, ResetExerciseClearsCurrentButKeepsHistory)
