@@ -49,19 +49,19 @@ public:
     /// Construct with a reference to the trumpet model.
     /// `seed` is optional — if 0, uses std::random_device.
     explicit ExerciseModel(const TrumpetModel& trumpet_model,
-                           std::vector<ExerciseResult> initial_history = {},
+                           std::vector<ExerciseResult> initial_history = std::vector<ExerciseResult>{},
                            unsigned int seed = 0);
 
     /// Generate a random sequence of notes without consecutive repetitions.
     /// Returns the generated sequence.
     std::vector<std::string> generate_exercise(
         int length = 10,
-        const std::vector<std::string>& allowed_notes = {});
+        const std::vector<std::string>& allowed_notes = std::vector<std::string>{});
 
     /// Save the current result (if any) and generate a new sequence.
     std::vector<std::string> continue_exercise(
         int length = 10,
-        const std::vector<std::string>& allowed_notes = {});
+        const std::vector<std::string>& allowed_notes = std::vector<std::string>{});
 
     /// Current note to answer, or std::nullopt if exercise is complete.
     std::optional<std::string> get_current_note() const;
