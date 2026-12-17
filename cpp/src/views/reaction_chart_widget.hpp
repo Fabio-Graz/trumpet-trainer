@@ -6,6 +6,7 @@
 
 #include <gtkmm.h>
 
+#include "models/exercise_model.hpp"
 #include "models/trumpet_model.hpp"
 
 namespace trumpet {
