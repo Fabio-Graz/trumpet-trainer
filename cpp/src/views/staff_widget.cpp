@@ -126,8 +126,13 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
     layout->set_font_description(font_desc);
     layout->set_text("\U0001D11E");
 
-    // Measure the glyph. If the font doesn't have it, Pango will render
-    // a "tofu" box (or nothing) — we detect that by checking the width.
+    // Check whether the font actually contains the glyph. Pango renders
+    // a "tofu" box for missing glyphs, which still has a non-zero width,
+    // so we can't rely on get_pixel_size(). Instead, use
+    // get_unknown_glyphs_count(): if it's > 0, the font doesn't have the
+    // codepoint and we should fall back to the vector path.
+    const int unknown_glyphs = layout->get_unknown_glyphs_count();
+
     int text_width = 0;
     int text_height = 0;
     layout->get_pixel_size(text_width, text_height);
@@ -137,7 +142,7 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
     const double clef_x = x;
     const double clef_y = staff_top + line_gap * 3.0 - text_height / 2.0;
 
-    if (text_width > 0 && text_height > 0) {
+    if (unknown_glyphs == 0 && text_width > 0 && text_height > 0) {
         // Glyph is available — draw it.
         cr->move_to(clef_x, clef_y);
         Pango::Cairo::show_layout(cr, layout);
