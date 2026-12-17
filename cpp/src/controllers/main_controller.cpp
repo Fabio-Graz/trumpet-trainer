@@ -4,16 +4,22 @@ namespace trumpet {
 
 MainController::MainController()
     : config_()
+    , translator_()
+    , translation_manager_(translator_)
 {
     load_settings_from_config();
+    translator_.set_language(language);
     exercise_model_ = std::make_unique<ExerciseModel>(
         trumpet_model_, config_.load_exercise_history());
 }
 
 MainController::MainController(Config config)
     : config_(std::move(config))
+    , translator_()
+    , translation_manager_(translator_)
 {
     load_settings_from_config();
+    translator_.set_language(language);
     exercise_model_ = std::make_unique<ExerciseModel>(
         trumpet_model_, config_.load_exercise_history());
 }
@@ -35,6 +41,8 @@ void MainController::update_settings(const nlohmann::json& new_settings)
 {
     if (new_settings.contains("language") && new_settings["language"].is_string()) {
         language = new_settings["language"].get<std::string>();
+        // Switch the translator and update all registered widgets.
+        translation_manager_.change_language(language);
     }
     if (new_settings.contains("use_english_notation") && new_settings["use_english_notation"].is_boolean()) {
         use_english_notation = new_settings["use_english_notation"].get<bool>();
@@ -190,8 +198,7 @@ std::map<std::string, ReactionStats> MainController::get_reaction_stats_by_note(
 
 std::string MainController::tr(const std::string& key, const std::string& default_value) const
 {
-    // i18n is deferred — return the default (or the key if no default).
-    return default_value.empty() ? key : default_value;
+    return translator_.tr(key, default_value);
 }
 
 } // namespace trumpet

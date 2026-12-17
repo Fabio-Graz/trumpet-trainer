@@ -48,6 +48,7 @@ add_library(trumpet_core STATIC
     cpp/src/models/exercise_model.cpp
     cpp/src/utils/config.cpp
     cpp/src/utils/i18n/translator.cpp
+    cpp/src/utils/i18n/translation_manager.cpp
     cpp/src/controllers/main_controller.cpp
 )
 
@@ -97,6 +98,7 @@ add_executable(trumpet_tests
     cpp/tests/test_config.cpp
     cpp/tests/test_main_controller.cpp
     cpp/tests/test_translator.cpp
+    cpp/tests/test_translation_manager.cpp
 )
 
 target_link_libraries(trumpet_tests

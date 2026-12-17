@@ -11,6 +11,8 @@
 #include "models/exercise_model.hpp"
 #include "models/trumpet_model.hpp"
 #include "utils/config.hpp"
+#include "utils/i18n/translation_manager.hpp"
+#include "utils/i18n/translator.hpp"
 
 namespace trumpet {
 
@@ -84,11 +86,18 @@ public:
     SessionStats get_session_stats() const;
     std::map<std::string, ReactionStats> get_reaction_stats_by_note() const;
 
-    // ---- i18n (deferred) --------------------------------------------------
+    // ---- i18n -------------------------------------------------------------
 
-    /// Translate a key. Currently a passthrough — the i18n layer will
-    /// replace this implementation without changing the signature.
+    /// Translate a key using the Translator.
     std::string tr(const std::string& key, const std::string& default_value = "") const;
+
+    /// Access the translation manager (for registering widgets).
+    TranslationManager& translation_manager() { return translation_manager_; }
+    const TranslationManager& translation_manager() const { return translation_manager_; }
+
+    /// Access the translator (for direct lookups).
+    Translator& translator() { return translator_; }
+    const Translator& translator() const { return translator_; }
 
     // ---- Accessors for the view layer ------------------------------------
 
@@ -115,6 +124,8 @@ private:
     Config config_;
     TrumpetModel trumpet_model_;
     std::unique_ptr<ExerciseModel> exercise_model_;
+    Translator translator_;
+    TranslationManager translation_manager_;
 };
 
 } // namespace trumpet
