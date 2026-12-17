@@ -22,7 +22,7 @@ class HistoryWindow(QMainWindow):
         
     def init_ui(self):
         """Inizializza l'interfaccia"""
-        self.setWindowTitle("Storico Esercizi - Scale Trainer")
+        self.setWindowTitle("Storico Esercizi - Trumpet Trainer")
         self.setGeometry(150, 150, 1000, 600)
         
         # Widget centrale
@@ -44,12 +44,12 @@ class HistoryWindow(QMainWindow):
         self.table = QTableWidget()
         self.table.setColumnCount(7)
         self.table.setHorizontalHeaderLabels([
-            "Data/Ora", 
-            "Scala", 
-            "Sequenza", 
-            "Punteggio", 
-            "Percentuale", 
-            "Tempo (s)", 
+            "Data/Ora",
+            "Tipo",
+            "Sequenza",
+            "Punteggio",
+            "Percentuale",
+            "Tempo (s)",
             "Dettagli"
         ])
         
@@ -98,7 +98,7 @@ class HistoryWindow(QMainWindow):
             date_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row, 0, date_item)
             
-            # Scala
+            # Tipo (legacy field 'scale' — ora contiene 'trumpet')
             scale_item = QTableWidgetItem(result.scale)
             scale_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             self.table.setItem(row, 1, scale_item)
@@ -147,17 +147,21 @@ class HistoryWindow(QMainWindow):
     def _format_sequence(self, sequence: list, answers: list) -> str:
         """Formatta la sequenza con colori HTML"""
         parts = []
-        for i, degree in enumerate(sequence):
-            degree_str = str(degree)
-            
+        for i, note in enumerate(sequence):
+            # Le note sono salvate in formato interno (es. 'C4', 'C#4').
+            # Le convertiamo in formato di visualizzazione.
+            note_str = self.controller.trumpet_model.note_to_display(
+                note, self.controller.use_english_notation
+            )
+
             if i < len(answers) and answers[i] is not None:
                 if answers[i]:  # Corretto
-                    parts.append(f'<span style="color: #51CF66; font-weight: bold;">{degree_str}</span>')
+                    parts.append(f'<span style="color: #51CF66; font-weight: bold;">{note_str}</span>')
                 else:  # Sbagliato
-                    parts.append(f'<span style="color: #FF6B6B; font-weight: bold;">{degree_str}</span>')
+                    parts.append(f'<span style="color: #FF6B6B; font-weight: bold;">{note_str}</span>')
             else:
-                parts.append(f'<span style="color: #868E96;">{degree_str}</span>')
-        
+                parts.append(f'<span style="color: #868E96;">{note_str}</span>')
+
         return " ".join(parts)
     
     @pyqtSlot()
@@ -190,13 +194,11 @@ class HistoryWindow(QMainWindow):
         details_text = f"""
         <h3>Dettagli Esercizio</h3>
         <p><b>Data:</b> {result.timestamp.strftime("%d/%m/%Y %H:%M:%S")}</p>
-        <p><b>Scala:</b> {result.scale}</p>
         <p><b>Sequenza:</b> {self._format_sequence(result.sequence, result.answers)}</p>
         <p><b>Punteggio:</b> {result.score}/{result.total} ({result.percentage:.1f}%)</p>
         <p><b>Tempo impiegato:</b> {result.duration:.1f} secondi</p>
-        <p><b>Note della scala {result.scale}:</b> {', '.join(self.controller.get_scale_notes())}</p>
         """
-        
+
         dialog = QMessageBox(self)
         dialog.setWindowTitle("Dettagli Esercizio")
         dialog.setTextFormat(Qt.TextFormat.RichText)
