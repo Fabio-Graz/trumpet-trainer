@@ -364,20 +364,18 @@ void MainWindow::build_menu_bar()
     menu->append_submenu(tr("ui.help_menu", "Help"), help_section);
 
     // Register actions on the window.
-    // Note: we must qualify the call as Gtk::Window::add_action() because
-    // the local lambda is also named `add_action` — without qualification,
-    // the compiler tries to call the lambda recursively and fails to deduce
-    // its type.
-    auto add_action = [this](const std::string& name, std::function<void()> fn) {
+    // We use a helper lambda named `register_action` (not `add_action`) so
+    // it doesn't shadow the inherited Gio::ActionMap::add_action() method.
+    auto register_action = [this](const std::string& name, std::function<void()> fn) {
         auto action = Gio::SimpleAction::create(name);
         action->signal_activate().connect([fn](const Glib::VariantBase&) { fn(); });
-        Gtk::Window::add_action(action);
+        add_action(action);
     };
-    add_action("new-exercise", [this]() { on_start_exercise(); });
-    add_action("stop", [this]() { on_stop_exercise(); });
-    add_action("history", [this]() { on_show_history(); });
-    add_action("settings", [this]() { on_show_settings(); });
-    add_action("about", [this]() { on_show_about(); });
+    register_action("new-exercise", [this]() { on_start_exercise(); });
+    register_action("stop", [this]() { on_stop_exercise(); });
+    register_action("history", [this]() { on_show_history(); });
+    register_action("settings", [this]() { on_show_settings(); });
+    register_action("about", [this]() { on_show_about(); });
 
     // Header bar with the menu button.
     auto* header = Gtk::make_managed<Gtk::HeaderBar>();
