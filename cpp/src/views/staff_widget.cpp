@@ -120,8 +120,8 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
     cr->set_source_rgba(color.get_red(), color.get_green(),
                         color.get_blue(), color.get_alpha());
     cr->set_line_width(line_gap * 0.18);
-    cr->set_line_cap(Cairo::LineCap::ROUND);
-    cr->set_line_join(Cairo::LineJoin::ROUND);
+    cr->set_line_cap(Cairo::Context::LineCap::ROUND);
+    cr->set_line_join(Cairo::Context::LineJoin::ROUND);
 
     // Reference point: the clef's vertical center is the G4 line
     // (second line from the bottom = staff_top + 3 * line_gap).
