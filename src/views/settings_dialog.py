@@ -165,6 +165,19 @@ class SettingsDialog(QDialog):
         self.display_mode_group.setLayout(display_mode_layout)
         exercise_layout.addWidget(self.display_mode_group)
 
+        # Avvio nuova sequenza
+        self.auto_start_group = QGroupBox()
+        auto_start_layout = QVBoxLayout()
+        self.auto_start_btn_group = QButtonGroup(self)
+        self.auto_start_radio = QRadioButton()
+        self.manual_start_radio = QRadioButton()
+        self.auto_start_btn_group.addButton(self.auto_start_radio)
+        self.auto_start_btn_group.addButton(self.manual_start_radio)
+        auto_start_layout.addWidget(self.auto_start_radio)
+        auto_start_layout.addWidget(self.manual_start_radio)
+        self.auto_start_group.setLayout(auto_start_layout)
+        exercise_layout.addWidget(self.auto_start_group)
+
         # Suggerimenti
         self.hints_group = QGroupBox()  # Senza testo iniziale
         hints_layout = QVBoxLayout()
@@ -231,6 +244,9 @@ class SettingsDialog(QDialog):
         tm.register_widget(self.display_text_radio, "settings.display_text", "text")
         tm.register_widget(self.display_staff_radio, "settings.display_staff", "text")
         tm.register_widget(self.display_both_radio, "settings.display_both", "text")
+        tm.register_widget(self.auto_start_group, "settings.auto_start", "title")
+        tm.register_widget(self.auto_start_radio, "settings.auto_start_auto", "text")
+        tm.register_widget(self.manual_start_radio, "settings.auto_start_manual", "text")
         tm.register_widget(self.hints_group, "settings.title", "title")  # "Suggerimenti"
         tm.register_widget(self.sound_group, "settings.audio_settings", "title")
 
@@ -336,6 +352,13 @@ class SettingsDialog(QDialog):
         else:
             self.display_both_radio.setChecked(True)
 
+        # Avvio nuova sequenza
+        auto_start = self.config.get('auto_start', True)
+        if auto_start:
+            self.auto_start_radio.setChecked(True)
+        else:
+            self.manual_start_radio.setChecked(True)
+
     def _populate_note_range_combos(self):
         """Popola i combo min/max con tutte le note disponibili"""
         # Ottieni il trumpet_model dal parent (se disponibile)
@@ -383,6 +406,7 @@ class SettingsDialog(QDialog):
             'note_range_max': self.note_range_max_combo.currentData(),
             'include_accidentals': self.include_accidentals_check.isChecked(),
             'note_display_mode': display_mode,
+            'auto_start': self.auto_start_radio.isChecked(),
         }
 
         # Aggiorna la configurazione

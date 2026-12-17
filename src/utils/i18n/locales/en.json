@@ -38,7 +38,10 @@
     "note_display_mode": "Note Display",
     "display_text": "Written notes only",
     "display_staff": "Staff only",
-    "display_both": "Both"
+    "display_both": "Both",
+    "auto_start": "New Sequence Start",
+    "auto_start_auto": "Automatic (after 2 seconds)",
+    "auto_start_manual": "Manual (press S)"
   },
   "ui": {
     "exercise_control": "Exercise Control",
@@ -69,6 +72,7 @@
     "exercise_completed": "Exercise completed! Click 'New Exercise'",
     "correct_answer": "Correct! {note} fingering is {fingering}",
     "wrong_answer": "Wrong! {note} fingering is {fingering}",
-    "new_sequence_generated": "Exercise completed! New sequence generated. Continue..."
+    "new_sequence_generated": "Exercise completed! New sequence generated. Continue...",
+    "press_s_to_continue": "Exercise completed! Press S to continue"
   }
 }

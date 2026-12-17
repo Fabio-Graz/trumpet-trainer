@@ -25,6 +25,8 @@ KEY_TO_VALVE = {
 }
 # Tasto per "aperto" (nessuna valvola)
 KEY_OPEN = Qt.Key.Key_Space
+# Tasto per avviare la prossima sequenza (modalità manuale)
+KEY_START_NEXT = Qt.Key.Key_S
 # Debounce per invio risposta (ms)
 SUBMIT_DEBOUNCE_MS = 80
 
@@ -42,6 +44,8 @@ class MainWindow(QMainWindow):
         self._open_pressed: bool = False
         # Combinazione in attesa di invio (catturata al rilascio dei tasti)
         self._pending_valves: Optional[tuple] = None
+        # True quando l'esercizio è completo e si attende 'S' per la nuova sequenza
+        self._waiting_for_start: bool = False
         self._submit_timer: QTimer = QTimer(self)
         self._submit_timer.setSingleShot(True)
         self._submit_timer.timeout.connect(self._submit_keyboard_answer)
@@ -415,6 +419,7 @@ class MainWindow(QMainWindow):
         debug(f"Sequenza generata: {sequence}")
 
         self.stop_button.setEnabled(True)
+        self._waiting_for_start = False
         self.feedback_label.setText(self.tr("ui.session_started"))
         self.feedback_label.setStyleSheet("color: blue;")
 
@@ -477,6 +482,7 @@ class MainWindow(QMainWindow):
         self._pressed_valves.clear()
         self._open_pressed = False
         self._pending_valves = None
+        self._waiting_for_start = False
         self._update_valve_state_display()
 
     # ------------------------------------------------------------------
@@ -563,11 +569,20 @@ class MainWindow(QMainWindow):
             self.feedback_label.setStyleSheet("color: red;")
 
         if self.controller.is_exercise_complete():
-            info("Esercizio completato, attesa 2 secondi prima di nuova sequenza")
             # In modalità 'staff', rivela la sequenza con i nomi al termine
             if self.controller.note_display_mode == 'staff':
                 self._reveal_sequence_with_names()
-            QTimer.singleShot(2000, self._generate_new_sequence)
+
+            if self.controller.auto_start:
+                info("Esercizio completato, attesa 2 secondi prima di nuova sequenza")
+                QTimer.singleShot(2000, self._generate_new_sequence)
+            else:
+                info("Esercizio completato, in attesa del tasto S per nuova sequenza")
+                self._waiting_for_start = True
+                self.feedback_label.setText(
+                    self.controller.tr('ui.press_s_to_continue', 'Premi S per continuare')
+                )
+                self.feedback_label.setStyleSheet("color: blue;")
 
     def _update_valve_state_display(self):
         """Aggiorna la label che mostra lo stato corrente delle valvole"""
@@ -624,6 +639,14 @@ class MainWindow(QMainWindow):
             return
 
         key = event.key()
+
+        # Tasto S: avvia la prossima sequenza in modalità manuale
+        if key == KEY_START_NEXT and self._waiting_for_start:
+            self._waiting_for_start = False
+            self._generate_new_sequence()
+            event.accept()
+            return
+
         if key in KEY_TO_VALVE:
             self._pressed_valves.add(KEY_TO_VALVE[key])
             self._open_pressed = False

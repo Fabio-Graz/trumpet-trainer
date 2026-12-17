@@ -38,7 +38,10 @@
     "note_display_mode": "Visualizzazione note",
     "display_text": "Solo note scritte",
     "display_staff": "Solo pentagramma",
-    "display_both": "Entrambi"
+    "display_both": "Entrambi",
+    "auto_start": "Avvio nuova sequenza",
+    "auto_start_auto": "Automatico (dopo 2 secondi)",
+    "auto_start_manual": "Manuale (premi S)"
   },
   "ui": {
     "exercise_control": "Controllo Esercizio",
@@ -69,6 +72,7 @@
     "exercise_completed": "Esercizio completato! Clicca 'Nuovo Esercizio'",
     "correct_answer": "Corretto! La diteggiatura di {note} è {fingering}",
     "wrong_answer": "Sbagliato! La diteggiatura di {note} è {fingering}",
-    "new_sequence_generated": "Esercizio completato! Nuova sequenza generata. Continua..."
+    "new_sequence_generated": "Esercizio completato! Nuova sequenza generata. Continua...",
+    "press_s_to_continue": "Esercizio completato! Premi S per continuare"
   }
 }
