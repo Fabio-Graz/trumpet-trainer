@@ -71,6 +71,8 @@ add_executable(trumpet-trainer
     cpp/src/views/staff_widget.cpp
     cpp/src/views/main_window.cpp
     cpp/src/views/settings_dialog.cpp
+    cpp/src/views/reaction_chart_widget.cpp
+    cpp/src/views/history_window.cpp
 )
 
 target_link_libraries(trumpet-trainer

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 
+#include "views/history_window.hpp"
 #include "views/settings_dialog.hpp"
 
 namespace trumpet {
@@ -299,13 +300,13 @@ void MainWindow::on_stop_exercise()
 
 void MainWindow::on_show_history()
 {
-    // History window is deferred to the next step.
-    auto* dialog = new Gtk::MessageDialog(*this,
-        tr("ui.history", "History"),
-        false, Gtk::MessageType::INFO, Gtk::ButtonsType::OK, true);
-    dialog->set_secondary_text("History window not yet implemented in the C++ port.");
-    dialog->signal_response().connect([dialog](int) { dialog->hide(); });
-    dialog->show();
+    auto* window = new HistoryWindow(controller_);
+    window->set_transient_for(*this);
+    window->signal_close_request().connect([window]() {
+        window->hide();
+        return true;
+    }, false);
+    window->show();
 }
 
 void MainWindow::on_show_settings()
