@@ -119,23 +119,25 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
     cr->set_source_rgba(color.get_red(), color.get_green(),
                         color.get_blue(), color.get_alpha());
 
-    // Build a Pango layout for the treble clef glyph.
-    auto layout = Pango::Cairo::create_layout(cr);
-    Pango::FontDescription font_desc("Noto Music");
-    font_desc.set_absolute_size(line_gap * 4.0 * PANGO_SCALE);
-    layout->set_font_description(font_desc);
-    layout->set_text("\U0001D11E");
+    // Build a Pango layout for the treble clef glyph using the C API.
+    // gtkmm-4.0 does not wrap pango_cairo_create_layout / show_layout in a
+    // Pango::Cairo namespace, so we call the C functions directly.
+    PangoLayout* layout = pango_cairo_create_layout(cr->cobj());
+    PangoFontDescription* font_desc = pango_font_description_from_string("Noto Music");
+    pango_font_description_set_absolute_size(font_desc, line_gap * 4.0 * PANGO_SCALE);
+    pango_layout_set_font_description(layout, font_desc);
+    pango_layout_set_text(layout, "\U0001D11E", -1);
 
     // Check whether the font actually contains the glyph. Pango renders
     // a "tofu" box for missing glyphs, which still has a non-zero width,
     // so we can't rely on get_pixel_size(). Instead, use
-    // get_unknown_glyphs_count(): if it's > 0, the font doesn't have the
-    // codepoint and we should fall back to the vector path.
-    const int unknown_glyphs = layout->get_unknown_glyphs_count();
+    // pango_layout_get_unknown_glyphs_count(): if it's > 0, the font
+    // doesn't have the codepoint and we should fall back to the vector path.
+    const int unknown_glyphs = pango_layout_get_unknown_glyphs_count(layout);
 
     int text_width = 0;
     int text_height = 0;
-    layout->get_pixel_size(text_width, text_height);
+    pango_layout_get_pixel_size(layout, &text_width, &text_height);
 
     // Position: the clef's vertical center is the G4 line
     // (second line from the bottom = staff_top + 3 * line_gap).
@@ -145,10 +147,16 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
     if (unknown_glyphs == 0 && text_width > 0 && text_height > 0) {
         // Glyph is available — draw it.
         cr->move_to(clef_x, clef_y);
-        Pango::Cairo::show_layout(cr, layout);
+        pango_cairo_show_layout(cr->cobj(), layout);
+        g_object_unref(layout);
+        pango_font_description_free(font_desc);
         cr->restore();
         return;
     }
+
+    // Clean up before falling back to the vector path.
+    g_object_unref(layout);
+    pango_font_description_free(font_desc);
 
     // --- Fallback: hand-drawn vector path ---
     // The clef is built from a few Bezier curves that approximate the
