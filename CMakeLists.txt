@@ -1,0 +1,94 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(trumpet-trainer
+    VERSION 0.1.0
+    DESCRIPTION "Trumpet Trainer - C++/gtkmm port"
+    LANGUAGES CXX
+)
+
+# C++20 for designated initializers, std::optional, etc.
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Export compile_commands.json for clangd / IDEs
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Default to Release if not specified
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+# ---- Dependencies ----------------------------------------------------------
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
+
+# nlohmann_json for config persistence (same JSON schema as the Python version)
+find_package(nlohmann_json 3.11 REQUIRED)
+
+# GoogleTest for unit tests (fetched if not found on the system)
+include(FetchContent)
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG        v1.14.0
+    GIT_SHALLOW    TRUE
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+# ---- Core library (domain logic, no UI) ------------------------------------
+# Keeping the domain logic in a separate library makes it easy to unit-test
+# without linking gtkmm.
+
+add_library(trumpet_core STATIC
+    cpp/src/models/note.cpp
+)
+
+target_include_directories(trumpet_core
+    PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/cpp/src
+)
+
+target_link_libraries(trumpet_core
+    PUBLIC
+        nlohmann_json::nlohmann_json
+)
+
+target_compile_options(trumpet_core PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+# ---- Application executable ------------------------------------------------
+
+add_executable(trumpet-trainer
+    cpp/src/main.cpp
+)
+
+target_link_libraries(trumpet-trainer
+    PRIVATE
+        trumpet_core
+        PkgConfig::GTKMM
+)
+
+target_compile_options(trumpet-trainer PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+# ---- Tests -----------------------------------------------------------------
+
+enable_testing()
+
+add_executable(trumpet_tests
+    cpp/tests/test_note.cpp
+)
+
+target_link_libraries(trumpet_tests
+    PRIVATE
+        trumpet_core
+        GTest::gtest_main
+)
+
+include(GoogleTest)
+gtest_discover_tests(trumpet_tests)

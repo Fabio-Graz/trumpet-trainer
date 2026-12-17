@@ -274,3 +274,14 @@ scaletrainer
 
 .continue
 .aider*
+
+# C++ build artifacts
+build/
+cmake-build-*/
+compile_commands.json
+
+# C++ editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
