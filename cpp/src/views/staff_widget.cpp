@@ -43,6 +43,10 @@ StaffWidget::StaffWidget()
     set_hexpand(false);
     set_vexpand(false);
     set_halign(Gtk::Align::CENTER);
+
+    // gtkmm-4.0: Gtk::DrawingArea uses set_draw_func() instead of the
+    // on_draw() virtual (which was removed in gtkmm-4.0).
+    set_draw_func(sigc::mem_fun(*this, &StaffWidget::draw));
 }
 
 void StaffWidget::set_note(const std::optional<std::string>& note)
@@ -57,10 +61,8 @@ void StaffWidget::clear()
     queue_draw();
 }
 
-bool StaffWidget::on_draw(const Cairo::RefPtr<Cairo::Context>& cr)
+void StaffWidget::draw(const Cairo::RefPtr<Cairo::Context>& cr, int w, int h)
 {
-    const int w = get_width();
-    const int h = get_height();
 
     // Foreground color from the GTK theme.
     Gdk::RGBA color = get_color();
@@ -98,8 +100,6 @@ bool StaffWidget::on_draw(const Cairo::RefPtr<Cairo::Context>& cr)
                       staff_top, line_gap, color);
         }
     }
-
-    return true;
 }
 
 void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,

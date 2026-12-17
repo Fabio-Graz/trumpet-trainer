@@ -23,7 +23,7 @@ public:
     void clear();
 
 private:
-    bool on_draw(const Cairo::RefPtr<Cairo::Context>& cr) override;
+    void draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
 
     void draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
                           double x, double staff_top, double line_gap,
