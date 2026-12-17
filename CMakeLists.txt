@@ -23,6 +23,7 @@ endif()
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
+pkg_check_modules(SIGCPP REQUIRED IMPORTED_TARGET sigc++-3.0)
 
 # nlohmann_json for config persistence (same JSON schema as the Python version)
 find_package(nlohmann_json 3.11 REQUIRED)
@@ -60,6 +61,7 @@ target_include_directories(trumpet_core
 target_link_libraries(trumpet_core
     PUBLIC
         nlohmann_json::nlohmann_json
+        PkgConfig::SIGCPP
 )
 
 target_compile_options(trumpet_core PRIVATE
