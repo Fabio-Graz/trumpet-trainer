@@ -33,6 +33,24 @@ MainWindow::MainWindow()
     set_title(get_translated_title());
     set_default_size(950, 650);
 
+    // Add CSS so the valve toggle buttons have a clear "pressed" state.
+    // The default GTK4 theme doesn't distinguish checked toggle buttons
+    // strongly enough for our use case.
+    auto css = Gtk::CssProvider::create();
+    css->load_from_data(
+        "togglebutton:checked {"
+        "  background-color: #339AF0;"
+        "  color: #FFFFFF;"
+        "  border-color: #1C7ED6;"
+        "}"
+        "togglebutton:checked:hover {"
+        "  background-color: #228BE6;"
+        "}"
+    );
+    Gtk::StyleContext::add_provider_for_display(
+        Gdk::Display::get_default(), css,
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+
     build_ui();
 
     // Keyboard input via EventControllerKey.
