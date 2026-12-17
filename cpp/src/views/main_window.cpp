@@ -440,8 +440,14 @@ void MainWindow::schedule_submit()
     if (submit_timer_.connected()) {
         submit_timer_.disconnect();
     }
-    submit_timer_ = Glib::signal_timeout().connect_once(
-        sigc::mem_fun(*this, &MainWindow::submit_keyboard_answer),
+    // glibmm-2.68: connect_once() returns void, so use connect() with a
+    // callback that returns false (one-shot). The connection is stored so
+    // we can disconnect it if a new key event arrives.
+    submit_timer_ = Glib::signal_timeout().connect(
+        [this]() -> bool {
+            submit_keyboard_answer();
+            return false;  // one-shot
+        },
         kSubmitDebounceMs);
 }
 
@@ -521,8 +527,11 @@ void MainWindow::submit_valves(const Fingering& valves)
         }
 
         if (controller_.auto_start) {
-            auto_start_timer_ = Glib::signal_timeout().connect_once(
-                sigc::mem_fun(*this, &MainWindow::generate_new_sequence),
+            auto_start_timer_ = Glib::signal_timeout().connect(
+                [this]() -> bool {
+                    generate_new_sequence();
+                    return false;  // one-shot
+                },
                 kAutoStartDelayMs);
         } else {
             waiting_for_start_ = true;
