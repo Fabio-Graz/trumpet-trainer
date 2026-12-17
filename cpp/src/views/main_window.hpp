@@ -18,7 +18,7 @@ namespace trumpet {
 /// The main application window. Wires the MainController to the UI:
 /// exercise controls, note display (text + staff), progress bar, sequence
 /// label, valve buttons, keyboard input with debounce, and feedback.
-class MainWindow : public Gtk::Window {
+class MainWindow : public Gtk::ApplicationWindow {
 public:
     MainWindow();
 
