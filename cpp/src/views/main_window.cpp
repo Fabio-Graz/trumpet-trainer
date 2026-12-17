@@ -34,16 +34,19 @@ MainWindow::MainWindow()
     set_default_size(950, 650);
 
     // Add CSS so the valve toggle buttons have a clear "pressed" state.
-    // The default GTK4 theme doesn't distinguish checked toggle buttons
-    // strongly enough for our use case.
+    // We use an explicit CSS class ("valve-pressed") toggled in code rather
+    // than relying on the :checked pseudo-class, because the default GTK4
+    // theme draws the button background on a child node that overrides
+    // our background-color.
     auto css = Gtk::CssProvider::create();
     css->load_from_data(
-        "togglebutton:checked {"
+        "button.valve-pressed {"
         "  background-color: #339AF0;"
+        "  background-image: none;"
         "  color: #FFFFFF;"
         "  border-color: #1C7ED6;"
         "}"
-        "togglebutton:checked:hover {"
+        "button.valve-pressed:hover {"
         "  background-color: #228BE6;"
         "}"
     );
@@ -337,6 +340,14 @@ void MainWindow::on_valve_button_toggled(int valve, bool active)
     } else {
         pressed_valves_.erase(valve);
     }
+    // Toggle the CSS class so the pressed state is clearly visible.
+    if (auto it = valve_buttons_.find(valve); it != valve_buttons_.end()) {
+        if (active) {
+            it->second->add_css_class("valve-pressed");
+        } else {
+            it->second->remove_css_class("valve-pressed");
+        }
+    }
     update_valve_state_display();
 
     if (!pressed_valves_.empty()) {
@@ -354,10 +365,18 @@ void MainWindow::on_open_button_toggled(bool active)
         pressed_valves_.clear();
         for (auto& [v, btn] : valve_buttons_) {
             btn->set_active(false);
+            btn->remove_css_class("valve-pressed");
         }
         pending_valves_ = Fingering{};
     } else {
         open_pressed_ = false;
+    }
+    if (open_button_) {
+        if (active) {
+            open_button_->add_css_class("valve-pressed");
+        } else {
+            open_button_->remove_css_class("valve-pressed");
+        }
     }
     update_valve_state_display();
     schedule_submit();
@@ -380,25 +399,30 @@ bool MainWindow::on_key_pressed(guint keyval, guint /*keycode*/,
     }
 
     // Valve keys.
-    if (keyval == kKeyJ) {
-        pressed_valves_.insert(1);
+    auto press_valve = [this](int v) {
+        pressed_valves_.insert(v);
         open_pressed_ = false;
-        if (open_button_) open_button_->set_active(false);
+        if (open_button_) {
+            open_button_->set_active(false);
+            open_button_->remove_css_class("valve-pressed");
+        }
+        if (auto it = valve_buttons_.find(v); it != valve_buttons_.end()) {
+            it->second->set_active(true);
+            it->second->add_css_class("valve-pressed");
+        }
         update_valve_state_display();
+    };
+
+    if (keyval == kKeyJ) {
+        press_valve(1);
         return true;
     }
     if (keyval == kKeyK) {
-        pressed_valves_.insert(2);
-        open_pressed_ = false;
-        if (open_button_) open_button_->set_active(false);
-        update_valve_state_display();
+        press_valve(2);
         return true;
     }
     if (keyval == kKeyL) {
-        pressed_valves_.insert(3);
-        open_pressed_ = false;
-        if (open_button_) open_button_->set_active(false);
-        update_valve_state_display();
+        press_valve(3);
         return true;
     }
     if (keyval == kKeySpace) {
@@ -406,6 +430,11 @@ bool MainWindow::on_key_pressed(guint keyval, guint /*keycode*/,
         pressed_valves_.clear();
         for (auto& [v, btn] : valve_buttons_) {
             btn->set_active(false);
+            btn->remove_css_class("valve-pressed");
+        }
+        if (open_button_) {
+            open_button_->set_active(true);
+            open_button_->add_css_class("valve-pressed");
         }
         update_valve_state_display();
         return true;
@@ -436,12 +465,28 @@ void MainWindow::on_key_released(guint keyval, guint /*keycode*/,
 
     if (keyval == kKeyJ) {
         pressed_valves_.erase(1);
+        if (auto it = valve_buttons_.find(1); it != valve_buttons_.end()) {
+            it->second->set_active(false);
+            it->second->remove_css_class("valve-pressed");
+        }
     } else if (keyval == kKeyK) {
         pressed_valves_.erase(2);
+        if (auto it = valve_buttons_.find(2); it != valve_buttons_.end()) {
+            it->second->set_active(false);
+            it->second->remove_css_class("valve-pressed");
+        }
     } else if (keyval == kKeyL) {
         pressed_valves_.erase(3);
+        if (auto it = valve_buttons_.find(3); it != valve_buttons_.end()) {
+            it->second->set_active(false);
+            it->second->remove_css_class("valve-pressed");
+        }
     } else if (keyval == kKeySpace) {
         open_pressed_ = false;
+        if (open_button_) {
+            open_button_->set_active(false);
+            open_button_->remove_css_class("valve-pressed");
+        }
     }
 
     update_valve_state_display();
@@ -583,9 +628,11 @@ void MainWindow::clear_valve_buttons()
 {
     for (auto& [v, btn] : valve_buttons_) {
         btn->set_active(false);
+        btn->remove_css_class("valve-pressed");
     }
     if (open_button_) {
         open_button_->set_active(false);
+        open_button_->remove_css_class("valve-pressed");
     }
 }
 
