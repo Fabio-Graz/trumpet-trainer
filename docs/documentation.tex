@@ -54,18 +54,46 @@
 \section{Overview}
 % ============================================================
 
-\textbf{Trumpet Trainer} is a desktop application written in Python with a
-PyQt6 graphical interface. It is designed to help trumpet players memorize
-the fingerings of notes across the instrument's range.
+\textbf{Trumpet Trainer} is a desktop application that helps trumpet
+players memorize the fingerings of notes across the instrument's range.
 
 The application presents the user with a random sequence of notes. For each
 note, the user must enter the correct valve combination (valves 1, 2, 3, or
 ``open''). The application provides immediate visual feedback, tracks the
 score, and stores the exercise history.
 
-The project is a derivative of the \emph{Scale Trainer} project by
+\subsection{History of the Project}
+
+The application was originally written in Python with a PyQt6 graphical
+interface. It was a derivative of the \emph{Scale Trainer} project by
 \texttt{@graziosov}, adapted from scale-degree memorization to trumpet
 fingering memorization.
+
+The present version is a complete rewrite in \textbf{C++20} using
+\textbf{gtkmm-4.0} (the C++ bindings for GTK~4). The rewrite preserves the
+functional behaviour, the configuration file format, and the locale files
+of the Python version, so that existing users can migrate without losing
+their settings or history. The Python source tree has been removed from
+the repository; the C++ implementation is now the only supported version.
+
+\subsection{Technology Stack}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Component & Technology \\
+\midrule
+Language & C++20 \\
+GUI toolkit & gtkmm-4.0 (GTK~4) \\
+2D drawing & Cairo (via cairomm) \\
+Text rendering & Pango (via pangocairo) \\
+Signals/slots & sigc++-3.0 \\
+JSON & nlohmann\_json \\
+Build system & CMake $\geq$ 3.16 \\
+Unit tests & GoogleTest (fetched via FetchContent) \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 % ============================================================
 \section{Functional Description}
@@ -87,7 +115,8 @@ fingering memorization.
           length. The user answers each note in turn.
     \item \textbf{Session}: a continuous series of exercises. When an
           exercise is completed, a new sequence is generated automatically
-          after a short delay.
+          after a short delay (or on pressing \texttt{S}, depending on the
+          \texttt{auto\_start} setting).
 \end{itemize}
 
 \subsection{User Interface}
@@ -108,6 +137,9 @@ The main window is organized into the following sections:
           keyboard hint.
     \item \textbf{Feedback}: a label showing the result of the last answer.
 \end{enumerate}
+
+A menu bar (hamburger button in the header bar) provides access to the
+same actions as the control group, plus the Settings and About dialogs.
 
 \subsection{Input Modes}
 
@@ -139,8 +171,8 @@ The note can be displayed in three ways, configurable in the settings:
 
 \subsection{Settings}
 
-The settings dialog (accessible from the menu or the toolbar) allows the
-user to configure:
+The settings dialog (accessible from the menu) allows the user to
+configure:
 
 \begin{itemize}
     \item \textbf{Language}: Italian, English, Russian.
@@ -153,6 +185,8 @@ user to configure:
     \item \textbf{Accidentals}: whether sharps/flats appear in the
           sequences.
     \item \textbf{Note display mode}: text, staff, or both.
+    \item \textbf{New sequence}: automatic (after 2\,s) or manual
+          (press \texttt{S}).
     \item \textbf{Hints} and \textbf{Audio}.
 \end{itemize}
 
@@ -161,71 +195,113 @@ user to configure:
 % ============================================================
 
 The application follows a Model-View-Controller (MVC) pattern, with an
-additional utilities layer.
+additional utilities layer. The domain logic (models, controller, config,
+i18n) is compiled into a static library (\texttt{trumpet\_core}) that has
+no dependency on gtkmm, so it can be unit-tested without a display. The
+GUI (views) is compiled into the \texttt{trumpet-trainer} executable, which
+links \texttt{trumpet\_core} and gtkmm.
 
 \subsection{Directory Structure}
 
 \begin{lstlisting}
 trumpet-trainer/
-|-- src/
-|   |-- main.py                  # Entry point
-|   |-- models/
-|   |   |-- trumpet_model.py     # Note -> fingering mapping
-|   |   `-- exercise_model.py    # Exercise generation and scoring
-|   |-- views/
-|   |   |-- main_window.py       # Main window
-|   |   |-- staff_widget.py      # Staff rendering widget
-|   |   |-- settings_dialog.py   # Settings dialog
-|   |   `-- history_window.py    # History window
-|   |-- controllers/
-|   |   `-- main_controller.py   # Coordinates models and views
-|   `-- utils/
-|       |-- config.py            # Configuration persistence
-|       |-- constants.py         # Constants
-|       |-- logger.py            # Logging
-|       `-- i18n/
-|           |-- translator.py
-|           |-- translation_manager.py
-|           `-- locales/
-|               |-- en.json
-|               |-- it.json
-|               `-- ru.json
-|-- packaging/
-|   `-- build.py                 # PyInstaller build script
-|-- requirements.txt
+|-- CMakeLists.txt               # Build configuration
+|-- cpp/
+|   |-- src/
+|   |   |-- main.cpp             # Entry point
+|   |   |-- models/
+|   |   |   |-- note.hpp/.cpp            # Note representation
+|   |   |   |-- trumpet_model.hpp/.cpp   # Note -> fingering mapping
+|   |   |   `-- exercise_model.hpp/.cpp  # Exercise generation and scoring
+|   |   |-- views/
+|   |   |   |-- main_window.hpp/.cpp          # Main window
+|   |   |   |-- staff_widget.hpp/.cpp         # Staff rendering widget
+|   |   |   |-- settings_dialog.hpp/.cpp      # Settings dialog
+|   |   |   |-- history_window.hpp/.cpp       # History window
+|   |   |   `-- reaction_chart_widget.hpp/.cpp # Reaction time chart
+|   |   |-- controllers/
+|   |   |   `-- main_controller.hpp/.cpp  # Coordinates models and views
+|   |   `-- utils/
+|   |       |-- config.hpp/.cpp           # Configuration persistence
+|   |       `-- i18n/
+|   |           |-- translator.hpp/.cpp
+|   |           `-- translation_manager.hpp/.cpp
+|   |-- tests/
+|   |   |-- test_note.cpp
+|   |   |-- test_trumpet_model.cpp
+|   |   |-- test_exercise_model.cpp
+|   |   |-- test_config.cpp
+|   |   |-- test_main_controller.cpp
+|   |   |-- test_translator.cpp
+|   |   `-- test_translation_manager.cpp
+|   `-- resources/
+|       `-- locales/
+|           |-- en.json
+|           |-- it.json
+|           `-- ru.json
+|-- docs/
+|   `-- documentation.tex        # This document
 `-- README.md
 \end{lstlisting}
 
+\subsection{Build Targets}
+
+\begin{itemize}
+    \item \texttt{trumpet\_core} (static library): models, controller,
+          config, i18n. Links nlohmann\_json and sigc++.
+    \item \texttt{trumpet-trainer} (executable): \texttt{main.cpp} and the
+          views. Links \texttt{trumpet\_core} and gtkmm-4.0.
+    \item \texttt{trumpet\_tests} (executable): the unit tests. Links
+          \texttt{trumpet\_core} and GoogleTest.
+\end{itemize}
+
 \subsection{Models}
+
+\subsubsection{Note}
+
+\texttt{Note} (\texttt{cpp/src/models/note.hpp}) represents a musical note
+with an octave. The internal representation uses the Italian note names
+(\texttt{Do}, \texttt{Re}, \texttt{Mi}, \ldots) with an optional
+\texttt{\#} suffix for sharps. It provides:
+
+\begin{itemize}
+    \item \texttt{full\_name()}: e.g.\ \texttt{Do4}, \texttt{Do\#4}.
+    \item \texttt{midi\_number()}: MIDI note number (0--127); middle C
+          (\texttt{Do4}) is 60.
+    \item \texttt{from\_midi(int)} and \texttt{from\_name(name, octave)}:
+          factory methods.
+\end{itemize}
 
 \subsubsection{TrumpetModel}
 
-\texttt{TrumpetModel} (\texttt{src/models/trumpet\_model.py}) is the
+\texttt{TrumpetModel} (\texttt{cpp/src/models/trumpet\_model.hpp}) is the
 authoritative source of note-to-fingering mappings. It exposes:
 
 \begin{itemize}
-    \item \texttt{get\_all\_notes()}: returns all available notes.
+    \item \texttt{get\_all\_notes()}: returns all available notes, ordered
+          low $\to$ high.
     \item \texttt{get\_notes\_in\_range(min, max, include\_accidentals)}:
           returns the notes within a range, optionally excluding accidentals.
     \item \texttt{get\_fingering(note)}: returns the primary fingering.
     \item \texttt{get\_alternate\_fingerings(note)}: returns alternate
           fingerings.
     \item \texttt{is\_correct\_fingering(note, valves)}: validates a
-          fingering (primary or alternate).
+          fingering (primary or alternate, order-independent).
     \item \texttt{fingering\_to\_string(valves)}: formats a fingering for
-          display.
+          display (\texttt{1+3}, \texttt{2}, or \texttt{aperto}).
     \item \texttt{note\_to\_display(note, use\_english)}: converts a note to
-          the display notation.
+          the display notation (\texttt{C4} $\to$ \texttt{Do4}).
 \end{itemize}
 
-The mappings are stored in two module-level dictionaries:
-\texttt{TRUMPET\_FINGERINGS} (primary) and
-\texttt{TRUMPET\_ALTERNATE\_FINGERINGS} (alternates).
+The mappings are stored in two private members: \texttt{fingerings\_}
+(primary) and \texttt{alternates\_} (alternates). The note ordering is
+preserved in \texttt{note\_order\_} (a \texttt{std::vector}), which defines
+the low $\to$ high order used by \texttt{get\_notes\_in\_range}.
 
 \subsubsection{ExerciseModel}
 
-\texttt{ExerciseModel} (\texttt{src/models/exercise\_model.py}) manages the
-lifecycle of an exercise:
+\texttt{ExerciseModel} (\texttt{cpp/src/models/exercise\_model.hpp})
+manages the lifecycle of an exercise:
 
 \begin{itemize}
     \item \texttt{generate\_exercise(length, allowed\_notes)}: creates a new
@@ -234,51 +310,84 @@ lifecycle of an exercise:
           current result and generates a new sequence.
     \item \texttt{get\_current\_note()}: returns the note to answer.
     \item \texttt{check\_answer(valves)}: validates the answer, updates the
-          score, and advances the position.
+          score, records the reaction time, and advances the position.
     \item \texttt{is\_complete()}: whether all notes have been answered.
     \item \texttt{finish\_exercise()}: produces an \texttt{ExerciseResult}
           and appends it to the history.
+    \item \texttt{get\_reaction\_stats\_by\_note()}: aggregates reaction
+          times per note across the history.
+    \item \texttt{get\_session\_stats()}: aggregates session statistics.
 \end{itemize}
 
-\texttt{ExerciseResult} is a dataclass storing the score, total attempts,
-percentage, duration, timestamp, sequence, and answers. It is serialized to
-JSON by \texttt{Config}.
+\texttt{ExerciseResult} is a struct storing the score, total attempts,
+percentage, duration, timestamp, sequence, answers, and reaction times. It
+is serialized to JSON by \texttt{Config}.
+
+The random number generator is a \texttt{std::mt19937}. The constructor
+accepts an optional seed (0 = use \texttt{std::random\_device}) so that
+tests are deterministic.
 
 \subsection{Views}
 
 \subsubsection{MainWindow}
 
-\texttt{MainWindow} (\texttt{src/views/main\_window.py}) is the main
-window. It:
+\texttt{MainWindow} (\texttt{cpp/src/views/main\_window.hpp}) is the main
+window. It inherits from \texttt{Gtk::ApplicationWindow} (which provides
+\texttt{Gio::ActionMap::add\_action()} for the menu bar). It:
 
 \begin{itemize}
     \item Builds the UI (control, exercise, score, valve, feedback groups).
     \item Registers widgets with the \texttt{TranslationManager} for
           dynamic translation.
-    \item Handles keyboard events (\texttt{keyPressEvent},
-          \texttt{keyReleaseEvent}) and mouse clicks on valve buttons.
-    \item Uses a \texttt{QTimer} for the submit debounce.
+    \item Handles keyboard events via a \texttt{Gtk::EventControllerKey}
+          attached to the window, and mouse clicks on valve buttons.
+    \item Uses a one-shot \texttt{Glib::signal\_timeout} for the submit
+          debounce (80\,ms) and for the auto-start delay (2\,s).
     \item Updates the display via \texttt{update\_display()}.
 \end{itemize}
 
 \subsubsection{StaffWidget}
 
-\texttt{StaffWidget} (\texttt{src/views/staff\_widget.py}) is a custom
-\texttt{QWidget} that draws a treble staff and a note using
-\texttt{QPainter}. The vertical position of each note is defined in the
-\texttt{NOTE\_TO\_STAFF\_POSITION} dictionary. Ledger lines are drawn
-automatically for notes outside the staff.
+\texttt{StaffWidget} (\texttt{cpp/src/views/staff\_widget.hpp}) is a
+\texttt{Gtk::DrawingArea} that draws a treble staff and a note using Cairo.
+The vertical position of each note is defined in
+\texttt{note\_to\_staff\_position()}. Ledger lines are drawn automatically
+for notes outside the staff.
+
+The treble clef is rendered with the \emph{Noto Music} font (Unicode
+codepoint \texttt{U+1D11E}). If the font is not available (detected via
+\texttt{pango\_layout\_get\_unknown\_glyphs\_count()}), the widget falls
+back to a hand-drawn vector path built from Bezier curves, so the clef is
+always visible.
 
 \subsubsection{SettingsDialog}
 
-\texttt{SettingsDialog} (\texttt{src/views/settings\_dialog.py}) is a
-\texttt{QDialog} with three tabs (General, Exercise, Audio). It loads the
-current settings, lets the user modify them, and saves them on accept. It
-notifies the controller via \texttt{update\_settings()}.
+\texttt{SettingsDialog} (\texttt{cpp/src/views/settings\_dialog.hpp}) is a
+modal \texttt{Gtk::Window} with three tabs (General, Exercise, Audio). It
+loads the current settings, lets the user modify them, and emits
+\texttt{signal\_save} with the new settings as a JSON object on Save. The
+parent (\texttt{MainWindow}) applies them via
+\texttt{MainController::update\_settings()}.
+
+\subsubsection{HistoryWindow}
+
+\texttt{HistoryWindow} (\texttt{cpp/src/views/history\_window.hpp}) shows
+the exercise history in a table: date, sequence (colored), score,
+percentage, duration, and a ``Details'' button per row. It also provides
+``Clear history'' and ``Reaction chart'' buttons.
+
+\subsubsection{ReactionChartWidget}
+
+\texttt{ReactionChartWidget}
+(\texttt{cpp/src/views/reaction\_chart\_widget.hpp}) is a
+\texttt{Gtk::DrawingArea} that draws a horizontal bar chart of reaction
+times per note: for each note, an ``average'' bar (blue) and a ``total''
+bar (green). Notes with no data show a dash. The chart height grows with
+the number of notes.
 
 \subsection{Controller}
 
-\texttt{MainController} (\texttt{src/controllers/main\_controller.py})
+\texttt{MainController} (\texttt{cpp/src/controllers/main\_controller.hpp})
 coordinates the models and views. It:
 
 \begin{itemize}
@@ -299,42 +408,151 @@ coordinates the models and views. It:
 
 \subsubsection{Config}
 
-\texttt{Config} (\texttt{src/utils/config.py}) persists the application
-configuration to \texttt{\textasciitilde/.trumpet-trainer/config.json}. It
-provides \texttt{get}, \texttt{set}, \texttt{update\_settings}, and
-history-related methods. Missing keys are filled with defaults on load.
+\texttt{Config} (\texttt{cpp/src/utils/config.hpp}) persists the
+application configuration to
+\texttt{\textasciitilde/.trumpet-trainer/config.json}. The JSON schema is
+identical to the Python version, so existing users can migrate their
+configuration file without changes. It provides typed getters
+(\texttt{get\_int}, \texttt{get\_bool}, \texttt{get\_double},
+\texttt{get\_string}), \texttt{set}, \texttt{update\_settings}, and
+history-related methods. Missing keys are filled with defaults on load;
+corrupt files fall back to defaults.
 
 \subsubsection{i18n}
 
 The internationalization system consists of:
 
 \begin{itemize}
-    \item \texttt{Translator}: loads JSON locale files and provides
-          \texttt{tr(key, default)}.
-    \item \texttt{TranslationManager}: a \texttt{QObject} that registers
-          widgets with a translation key and a property name, and updates
-          them when the language changes.
+    \item \texttt{Translator} (\texttt{cpp/src/utils/i18n/translator.hpp}):
+          loads JSON locale files from a \texttt{locales/} directory and
+          provides \texttt{tr(key, default)} with dot-separated key lookup
+          (e.g.\ \texttt{ui.note} $\to$ \texttt{translations["ui"]["note"]}).
+    \item \texttt{TranslationManager}
+          (\texttt{cpp/src/utils/i18n/translation\_manager.hpp}): registers
+          widgets with a translation key and a callback, and updates them
+          when the language changes.
 \end{itemize}
 
-\subsubsection{Logger}
+Unlike the Python version (which used Qt's \texttt{setProperty()}),
+\texttt{TranslationManager} is UI-agnostic: each registration stores a
+\texttt{std::function<void(const std::string\&)>} that the view layer
+provides. This keeps the class in \texttt{trumpet\_core} (no gtkmm
+dependency) and makes it unit-testable without a display.
 
-\texttt{ScaleTrainerLogger} (\texttt{src/utils/logger.py}) is a singleton
-logger with file and console handlers. Module-level functions
-(\texttt{info}, \texttt{debug}, \texttt{error}, etc.) are provided for
-convenience.
+The locale files are copied next to the executable at configure time by
+CMake. The \texttt{Translator} looks for them in
+\texttt{<exe\_dir>/locales}, then \texttt{cpp/resources/locales}, then
+\texttt{src/utils/i18n/locales} (for development).
+
+% ============================================================
+\section{Design Choices}
+% ============================================================
+
+\subsection{Separation of Core and UI}
+
+The domain logic is compiled into a static library
+(\texttt{trumpet\_core}) that does not depend on gtkmm. This has two
+benefits:
+
+\begin{enumerate}
+    \item \textbf{Testability}: the unit tests link only
+          \texttt{trumpet\_core} and GoogleTest, so they run without a
+          display and in a fraction of a second.
+    \item \textbf{Portability}: the core could be reused in a different
+          front-end (e.g.\ a CLI or a different GUI toolkit) without
+          changes.
+\end{enumerate}
+
+\subsection{UI-Agnostic TranslationManager}
+
+The Python version's \texttt{TranslationManager} was a \texttt{QObject}
+that called \texttt{setProperty()} on registered widgets. In C++, the
+equivalent would require a gtkmm dependency in the core library. Instead,
+the C++ \texttt{TranslationManager} stores a callback per registration,
+which the view layer provides (e.g.\ a lambda that calls
+\texttt{label->set\_text(s)}). This keeps the class UI-agnostic and
+testable.
+
+\subsection{gtkmm-4.0 Specifics}
+
+The port uses several gtkmm-4.0 idioms that differ from gtkmm-3.0:
+
+\begin{itemize}
+    \item \textbf{Drawing}: \texttt{Gtk::DrawingArea} uses
+          \texttt{set\_draw\_func()} instead of the \texttt{on\_draw()}
+          virtual (which was removed in gtkmm-4.0).
+    \item \textbf{Dialogs}: \texttt{Gtk::Dialog} is deprecated; modal
+          dialogs are \texttt{Gtk::Window} with \texttt{set\_modal(true)}
+          and \texttt{set\_transient\_for(parent)}.
+    \item \textbf{Radio buttons}: \texttt{Gtk::CheckButton} with
+          \texttt{set\_group()} instead of a dedicated radio widget.
+    \item \textbf{Combo boxes}: \texttt{Gtk::DropDown} with a
+          \texttt{Gtk::StringList} model instead of \texttt{QComboBox}.
+    \item \textbf{Timers}: \texttt{Glib::signal\_timeout().connect()} with
+          a callback that returns \texttt{false} for one-shot timers
+          (\texttt{connect\_once()} returns \texttt{void} in glibmm-2.68).
+    \item \textbf{Actions}: \texttt{MainWindow} inherits from
+          \texttt{Gtk::ApplicationWindow} (not \texttt{Gtk::Window}) so
+          that \texttt{Gio::ActionMap::add\_action()} is available for the
+          menu bar.
+\end{itemize}
+
+\subsection{Treble Clef Rendering}
+
+The treble clef is rendered with the \emph{Noto Music} font (Unicode
+codepoint \texttt{U+1D11E}). If the font is not available, the widget
+falls back to a hand-drawn vector path built from Bezier curves. This
+guarantees that the clef is always visible, regardless of the fonts
+installed on the system.
+
+\subsection{Valve Button Feedback}
+
+The valve toggle buttons use an explicit CSS class
+(\texttt{valve-pressed}) toggled in code, rather than relying on the
+\texttt{:checked} pseudo-class. This is because the default GTK4 theme
+draws the button background on a child node that overrides the
+\texttt{background-color} set on the widget itself.
+
+\subsection{Configuration Compatibility}
+
+The JSON schema of \texttt{\textasciitilde/.trumpet-trainer/config.json} is
+identical to the Python version, so existing users can migrate their
+configuration file without changes. The locale files are also identical.
 
 % ============================================================
 \section{Maintenance}
 % ============================================================
 
+\subsection{Building}
+
+\begin{lstlisting}[language=bash]
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j
+\end{lstlisting}
+
 \subsection{Running the Application}
 
 \begin{lstlisting}[language=bash]
-python -m src.main
+./build/trumpet-trainer
 \end{lstlisting}
 
-The \texttt{-m} flag is required so that the \texttt{src} package is
-importable.
+\subsection{Running the Tests}
+
+\begin{lstlisting}[language=bash]
+ctest --test-dir build --output-on-failure
+\end{lstlisting}
+
+The test suite contains 100 unit tests covering the models, the config,
+the controller, the translator, and the translation manager.
+
+\subsection{System Dependencies}
+
+On Debian/Ubuntu:
+
+\begin{lstlisting}[language=bash]
+sudo apt install build-essential cmake pkg-config \
+    libgtkmm-4.0-dev nlohmann-json3-dev fonts-noto-music
+\end{lstlisting}
 
 \subsection{Configuration File}
 
@@ -343,42 +561,25 @@ The configuration is stored at
 user preferences and the exercise history. Deleting the file resets the
 application to defaults.
 
-\subsection{Logging}
-
-Logs are written to the console and to a rotating file. The log level can
-be configured via \texttt{setup\_logging()}.
-
-\subsection{Building Distributables}
-
-The \texttt{packaging/build.py} script uses PyInstaller to produce a
-standalone executable for the current platform:
-
-\begin{lstlisting}[language=bash]
-python packaging/build.py
-\end{lstlisting}
-
-Platform-specific scripts (\texttt{build\_macos.sh},
-\texttt{build\_linux.sh}) are also provided.
-
 \subsection{Common Tasks}
 
 \paragraph{Adding a new setting.}
 \begin{enumerate}
-    \item Add the default value to \texttt{Config.default\_config}.
-    \item Add the key to the migration list in \texttt{Config.load\_config}.
-    \item Read the value in \texttt{MainController.\_\_init\_\_}.
-    \item Handle the key in \texttt{MainController.update\_settings}.
+    \item Add the default value to \texttt{Config::default\_config()}.
+    \item Read the value in \texttt{MainController::load\_settings\_from\_config()}.
+    \item Handle the key in \texttt{MainController::update\_settings()}.
     \item Add the corresponding widget to \texttt{SettingsDialog}, register
           it with the \texttt{TranslationManager}, load it in
-          \texttt{load\_settings}, and save it in \texttt{save\_settings}.
+          \texttt{load\_settings()}, and save it in \texttt{save\_settings()}.
     \item Add the translation keys to all locale files.
 \end{enumerate}
 
 \paragraph{Adding a new language.}
 \begin{enumerate}
-    \item Create a new JSON file in \texttt{src/utils/i18n/locales/} with
+    \item Create a new JSON file in \texttt{cpp/resources/locales/} with
           the same keys as the existing files.
-    \item Add the language to the combo box in \texttt{SettingsDialog}.
+    \item Add the language to the \texttt{kLanguages} table in
+          \texttt{settings\_dialog.cpp}.
 \end{enumerate}
 
 % ============================================================
@@ -387,23 +588,26 @@ Platform-specific scripts (\texttt{build\_macos.sh},
 
 \subsection{Adding Notes or Fingerings}
 
-Edit \texttt{TRUMPET\_FINGERINGS} in
-\texttt{src/models/trumpet\_model.py}. If the new notes fall outside the
-current \texttt{C4}--\texttt{C6} range, also add entries to
-\texttt{NOTE\_TO\_STAFF\_POSITION} in
-\texttt{src/views/staff\_widget.py} so they render correctly on the staff.
+Edit the \texttt{primary} table in
+\texttt{TrumpetModel::TrumpetModel()}
+(\texttt{cpp/src/models/trumpet\_model.cpp}). If the new notes fall outside
+the current \texttt{C4}--\texttt{C6} range, also add entries to
+\texttt{note\_to\_staff\_position()} in
+\texttt{cpp/src/views/staff\_widget.cpp} so they render correctly on the
+staff.
 
 \subsection{Adding Alternate Fingerings}
 
-Edit \texttt{TRUMPET\_ALTERNATE\_FINGERINGS} in
-\texttt{src/models/trumpet\_model.py}. The validation logic in
-\texttt{is\_correct\_fingering} already accepts any listed alternate.
+Edit the \texttt{alternates\_} assignments in
+\texttt{TrumpetModel::TrumpetModel()}. The validation logic in
+\texttt{is\_correct\_fingering()} already accepts any listed alternate.
 
 \subsection{Adding a New Exercise Type}
 
 \begin{enumerate}
-    \item Create a new model in \texttt{src/models/} that exposes a similar
-          interface to \texttt{ExerciseModel} (generate, check, finish).
+    \item Create a new model in \texttt{cpp/src/models/} that exposes a
+          similar interface to \texttt{ExerciseModel} (generate, check,
+          finish).
     \item Add a controller method to instantiate and drive it.
     \item Add a view (or extend \texttt{MainWindow}) to present it.
 \end{enumerate}
@@ -414,8 +618,8 @@ The input handling is centralized in \texttt{MainWindow}. To add a new
 method (e.g.\ MIDI input):
 
 \begin{enumerate}
-    \item Add a new handler that produces a valve tuple.
-    \item Call \texttt{\_submit\_valves(valves)} with the result.
+    \item Add a new handler that produces a \texttt{Fingering}.
+    \item Call \texttt{submit\_valves(valves)} with the result.
     \item Optionally add a new value to the \texttt{input\_mode} setting.
 \end{enumerate}
 
@@ -424,7 +628,8 @@ method (e.g.\ MIDI input):
 \begin{enumerate}
     \item Add a new value to the \texttt{note\_display\_mode} setting.
     \item Add a new radio button in \texttt{SettingsDialog}.
-    \item Update \texttt{MainWindow.update\_display} to handle the new mode.
+    \item Update \texttt{MainWindow::update\_display()} to handle the new
+          mode.
 \end{enumerate}
 
 \subsection{Extending the Staff Widget}
@@ -432,8 +637,6 @@ method (e.g.\ MIDI input):
 The staff rendering is intentionally simple. To improve it:
 
 \begin{itemize}
-    \item Replace the Unicode treble clef with a vector path for better
-          rendering across fonts.
     \item Add support for flats (\texttt{b}) in addition to sharps.
     \item Add support for key signatures.
     \item Add support for multiple notes (chords) on the same staff.
@@ -452,6 +655,7 @@ Key & Action \\
 \texttt{K} & Valve 2 \\
 \texttt{L} & Valve 3 \\
 \texttt{Space} & Open (no valves) \\
+\texttt{S} & Start next sequence (manual mode) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -481,6 +685,7 @@ Key & Default & Description \\
 \texttt{note\_range\_max} & C6 & Highest note \\
 \texttt{include\_accidentals} & false & Include sharps/flats \\
 \texttt{note\_display\_mode} & both & text, staff, or both \\
+\texttt{auto\_start} & true & Auto-start next sequence after 2\,s \\
 \bottomrule
 \end{longtable}
 \end{center}
