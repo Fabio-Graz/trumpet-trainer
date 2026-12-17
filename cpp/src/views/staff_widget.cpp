@@ -106,33 +106,64 @@ void StaffWidget::draw_treble_clef(const Cairo::RefPtr<Cairo::Context>& cr,
                                    double x, double staff_top, double line_gap,
                                    const Gdk::RGBA& color)
 {
-    // Use the Unicode treble clef (U+1D11E). Fall back to a stylized "G"
-    // if the font doesn't have the glyph.
+    // Draw the treble clef as a vector path instead of relying on the
+    // Unicode glyph U+1D11E (𝄞), which is only present in a few fonts
+    // (Bravura, Noto Music, FreeSerif, Symbola). Drawing it ourselves
+    // guarantees it renders identically on every system.
+    //
+    // The clef is built from a few Bezier curves that approximate the
+    // classic "G" spiral: a large lower loop, a vertical stem, and a
+    // small upper curl. Coordinates are relative to (x, staff_top) and
+    // scaled by line_gap so the clef fits the staff height.
+
     cr->save();
     cr->set_source_rgba(color.get_red(), color.get_green(),
                         color.get_blue(), color.get_alpha());
+    cr->set_line_width(line_gap * 0.18);
+    cr->set_line_cap(Cairo::LineCap::ROUND);
+    cr->set_line_join(Cairo::LineJoin::ROUND);
 
-    const double font_size = line_gap * 2.2;
-    cr->select_font_face("Arial", Cairo::ToyFontFace::Slant::NORMAL,
-                         Cairo::ToyFontFace::Weight::BOLD);
-    cr->set_font_size(font_size);
+    // Reference point: the clef's vertical center is the G4 line
+    // (second line from the bottom = staff_top + 3 * line_gap).
+    const double cx = x + line_gap * 1.2;
+    const double cy = staff_top + line_gap * 3.0;
+    const double s = line_gap;  // scale unit
 
-    // The clef extends from below the bottom line to above the top line.
-    const double clef_x = x;
-    const double clef_y = staff_top + line_gap * 3.5;
+    // --- Lower loop (the big spiral around the G line) ---
+    // Starts at the bottom of the loop, sweeps left, up, right, and
+    // back down to close the spiral.
+    cr->move_to(cx + 0.1 * s, cy + 1.6 * s);
+    cr->curve_to(cx - 1.4 * s, cy + 1.6 * s,
+                 cx - 1.6 * s, cy - 0.2 * s,
+                 cx - 0.4 * s, cy - 0.9 * s);
+    cr->curve_to(cx + 0.6 * s, cy - 1.4 * s,
+                 cx + 1.3 * s, cy - 0.6 * s,
+                 cx + 0.9 * s, cy + 0.2 * s);
+    cr->curve_to(cx + 0.6 * s, cy + 0.8 * s,
+                 cx - 0.2 * s, cy + 0.9 * s,
+                 cx - 0.5 * s, cy + 0.4 * s);
+    cr->stroke();
 
-    // Try the Unicode treble clef first.
-    const std::string clef = "\U0001D11E";
-    Cairo::TextExtents extents;
-    cr->get_text_extents(clef, extents);
-    if (extents.width > 0) {
-        cr->move_to(clef_x, clef_y);
-        cr->show_text(clef);
-    } else {
-        // Fallback: stylized "G".
-        cr->move_to(clef_x, clef_y);
-        cr->show_text("G");
-    }
+    // --- Vertical stem (from the top curl down through the loop) ---
+    cr->move_to(cx + 0.1 * s, cy - 2.6 * s);
+    cr->curve_to(cx + 0.4 * s, cy - 1.8 * s,
+                 cx + 0.3 * s, cy - 0.6 * s,
+                 cx + 0.1 * s, cy + 1.6 * s);
+    cr->stroke();
+
+    // --- Upper curl (the small hook at the top) ---
+    cr->move_to(cx + 0.1 * s, cy - 2.6 * s);
+    cr->curve_to(cx - 0.6 * s, cy - 2.9 * s,
+                 cx - 1.0 * s, cy - 2.2 * s,
+                 cx - 0.5 * s, cy - 1.7 * s);
+    cr->stroke();
+
+    // --- Bottom tail (the small hook below the staff) ---
+    cr->move_to(cx + 0.1 * s, cy + 1.6 * s);
+    cr->curve_to(cx + 0.5 * s, cy + 2.0 * s,
+                 cx + 0.2 * s, cy + 2.4 * s,
+                 cx - 0.3 * s, cy + 2.2 * s);
+    cr->stroke();
 
     cr->restore();
 }
