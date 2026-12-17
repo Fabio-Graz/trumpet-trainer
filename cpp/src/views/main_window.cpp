@@ -364,12 +364,13 @@ void MainWindow::build_menu_bar()
     menu->append_submenu(tr("ui.help_menu", "Help"), help_section);
 
     // Register actions on the window.
-    // We use a helper lambda named `register_action` (not `add_action`) so
-    // it doesn't shadow the inherited Gio::ActionMap::add_action() method.
+    // Gtk::Window inherits Gio::ActionMap via Gio::ActionGroup, but the
+    // method isn't visible unqualified in this context — qualify it
+    // explicitly as Gio::ActionMap::add_action().
     auto register_action = [this](const std::string& name, std::function<void()> fn) {
         auto action = Gio::SimpleAction::create(name);
         action->signal_activate().connect([fn](const Glib::VariantBase&) { fn(); });
-        add_action(action);
+        Gio::ActionMap::add_action(action);
     };
     register_action("new-exercise", [this]() { on_start_exercise(); });
     register_action("stop", [this]() { on_stop_exercise(); });
