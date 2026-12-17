@@ -46,6 +46,7 @@ add_library(trumpet_core STATIC
     cpp/src/models/note.cpp
     cpp/src/models/trumpet_model.cpp
     cpp/src/models/exercise_model.cpp
+    cpp/src/utils/config.cpp
 )
 
 target_include_directories(trumpet_core
@@ -86,6 +87,7 @@ add_executable(trumpet_tests
     cpp/tests/test_note.cpp
     cpp/tests/test_trumpet_model.cpp
     cpp/tests/test_exercise_model.cpp
+    cpp/tests/test_config.cpp
 )
 
 target_link_libraries(trumpet_tests
